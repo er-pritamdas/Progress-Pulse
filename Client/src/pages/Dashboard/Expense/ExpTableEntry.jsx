@@ -74,6 +74,7 @@ const ExpTableEntry = () => {
   const [initialLoading, setInitialLoading] = useState(true);
   const sidebarScrollRef = useRef(null);
   const cardScrollRef = useRef(null);
+  const topOverviewScrollRef = useRef(null);
 
   const [showDebit, setShowDebit] = useState(true);
   const [showCredit, setShowCredit] = useState(true);
@@ -113,6 +114,21 @@ const ExpTableEntry = () => {
   });
   const [showSidebarSettingsModal, setShowSidebarSettingsModal] = useState(false);
   const [draggedSidebarIdx, setDraggedSidebarIdx] = useState(null);
+  const [overviewLayout, setOverviewLayout] = useState(() => {
+    try {
+      const saved = localStorage.getItem("expense_overview_layout");
+      return saved === "top" ? "top" : "sidebar";
+    } catch (e) {
+      return "sidebar";
+    }
+  });
+
+  const saveOverviewLayout = (layout) => {
+    setOverviewLayout(layout);
+    try {
+      localStorage.setItem("expense_overview_layout", layout);
+    } catch (e) {}
+  };
 
   const saveSidebarOrder = (newOrder) => {
     setSidebarSectionOrder(newOrder);
@@ -383,40 +399,10 @@ const ExpTableEntry = () => {
         <div className="h-80 flex items-center justify-center py-16">
           <span className="loading loading-spinner loading-lg text-primary"></span>
         </div>
-      ) : (
-        <div className="flex flex-col lg:flex-row gap-5 items-start">
-
-        {/* Sidebar Controls (Left) - Sticky & Scrollable (Hidden scrollbar) */}
-        {!isSidebarCollapsed && (
-        <div className="hidden lg:block w-72 shrink-0 space-y-3.5 bg-base-200/50 border border-base-content/10 rounded-2xl p-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain scroll-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-
-          {/* Sidebar Top Bar with Settings & Hide Button */}
-          <div className="flex items-center justify-between px-2 py-1.5 bg-base-200/80 border border-base-content/10 rounded-xl">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60">
-              Overview
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setShowSidebarSettingsModal(true)}
-                className="btn btn-xs btn-ghost btn-square rounded-lg text-base-content/70 hover:text-primary hover:bg-base-300/50"
-                title="Overview Settings & Rearrange Sections"
-              >
-                <Settings size={13} />
-              </button>
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                className="btn btn-xs btn-ghost rounded-lg gap-1 text-[11px] font-bold text-base-content/70 hover:text-primary hover:bg-base-300/50"
-                title="Hide Overview"
-              >
-                <PanelLeftClose size={13} />
-                <span>Hide</span>
-              </button>
-            </div>
-          </div>
-
-          {sidebarSectionOrder.map((sectionKey) => {
+      ) : (() => {
+        const renderOverviewSections = (isHorizontal = false) => {
+          const horizontalCardClass = isHorizontal ? "w-[285px] xl:w-[305px] shrink-0" : "";
+          return sidebarSectionOrder.map((sectionKey) => {
             if (sectionKey === "banks") {
               return (
           /* Bank Balances Card - Clickable to open Popup */
@@ -426,7 +412,7 @@ const ExpTableEntry = () => {
               setBankModalTypeFilter("Bank");
               setShowBankBalancesModal(true);
             }}
-            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-primary/40"
+            className={`card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-primary/40 ${horizontalCardClass}`}
           >
             <div className="card-body p-4 relative z-10 space-y-2">
               <div className="flex items-center justify-between">
@@ -545,7 +531,7 @@ const ExpTableEntry = () => {
                 setBankModalTypeFilter("Card");
                 setShowBankBalancesModal(true);
               }}
-              className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-error/40"
+              className={`card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-error/40 ${horizontalCardClass}`}
             >
               {/* Background Icon */}
               <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -656,7 +642,7 @@ const ExpTableEntry = () => {
           <div
             key="debit"
             onClick={() => setShowTransactionModal("debit")}
-            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-error/40"
+            className={`card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-error/40 ${horizontalCardClass}`}
           >
             {/* Background Icon */}
             <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -700,7 +686,7 @@ const ExpTableEntry = () => {
           <div
             key="credit"
             onClick={() => setShowTransactionModal("credit")}
-            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-success/40"
+            className={`card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-success/40 ${horizontalCardClass}`}
           >
             {/* Background Icon */}
             <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -744,7 +730,7 @@ const ExpTableEntry = () => {
           <div
             key="reimbursable"
             onClick={() => setShowTransactionModal("reimbursable")}
-            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-warning/40"
+            className={`card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-warning/40 ${horizontalCardClass}`}
           >
             {/* Background Icon */}
             <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -786,34 +772,119 @@ const ExpTableEntry = () => {
             }
 
             return null;
-          })}
+          });
+        };
+
+        return (
+        <div className="flex flex-col lg:flex-row gap-5 items-start">
+
+        {/* Sidebar Controls (Left) - Sticky & Scrollable (Hidden scrollbar) */}
+        {!isSidebarCollapsed && overviewLayout === "sidebar" && (
+        <div className="hidden lg:block w-72 shrink-0 space-y-3.5 bg-base-200/50 border border-base-content/10 rounded-2xl p-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain scroll-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+
+          {/* Sidebar Top Bar with Settings & Hide Button */}
+          <div className="flex items-center justify-between px-2 py-1.5 bg-base-200/80 border border-base-content/10 rounded-xl">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60">
+              Overview
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowSidebarSettingsModal(true)}
+                className="btn btn-xs btn-ghost btn-square rounded-lg text-base-content/70 hover:text-primary hover:bg-base-300/50"
+                title="Overview Settings & Rearrange Sections"
+              >
+                <Settings size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="btn btn-xs btn-ghost rounded-lg gap-1 text-[11px] font-bold text-base-content/70 hover:text-primary hover:bg-base-300/50"
+                title="Hide Overview"
+              >
+                <PanelLeftClose size={13} />
+                <span>Hide</span>
+              </button>
+            </div>
+          </div>
+
+          {renderOverviewSections(false)}
 
         </div>
         )}
 
         {/* Main Table Area (Right on desktop, Full width on mobile) */}
         <div className="flex-1 flex flex-col gap-3 lg:gap-4 w-full min-w-0">
-          {/* Desktop Top Controls Bar above Table (Show Overview + Settings) */}
+          {/* Collapsed Overview Expand Button (NO Settings button when hidden) */}
           {isSidebarCollapsed && (
-            <div className="hidden lg:flex items-center justify-between gap-2">
+            <div className="hidden lg:flex items-center justify-start">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
+                title="Show Overview"
+              >
+                <PanelLeftOpen size={15} className="text-primary" />
+                <span>Show Overview</span>
+              </button>
+            </div>
+          )}
+
+          {/* Top Horizontal Overview Layout (Desktop only) */}
+          {!isSidebarCollapsed && overviewLayout === "top" && (
+            <div className="hidden lg:block w-full bg-base-200/50 border border-base-content/10 rounded-2xl p-3 space-y-2.5">
+              {/* Top Bar with Settings & Hide */}
+              <div className="flex items-center justify-between px-2 py-1 bg-base-200/80 border border-base-content/10 rounded-xl">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60">
+                  Overview
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowSidebarSettingsModal(true)}
+                    className="btn btn-xs btn-ghost rounded-lg gap-1 text-[11px] font-bold text-base-content/70 hover:text-primary hover:bg-base-300/50"
+                    title="Overview Settings & Rearrange Sections"
+                  >
+                    <Settings size={13} />
+                    <span>Settings</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleSidebar}
+                    className="btn btn-xs btn-ghost rounded-lg gap-1 text-[11px] font-bold text-base-content/70 hover:text-primary hover:bg-base-300/50"
+                    title="Hide Overview"
+                  >
+                    <PanelLeftClose size={13} />
+                    <span>Hide</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Horizontal Scrollable Row with Left & Right Arrows */}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={toggleSidebar}
-                  className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
-                  title="Show Overview Sidebar"
+                  onClick={() => topOverviewScrollRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
+                  className="btn btn-sm btn-circle bg-base-200/90 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 text-base-content/70 hover:text-primary shrink-0 shadow-xs"
+                  title="Scroll Left"
                 >
-                  <PanelLeftOpen size={15} className="text-primary" />
-                  <span>Show Overview</span>
+                  <ChevronLeft size={16} />
                 </button>
+
+                <div
+                  ref={topOverviewScrollRef}
+                  className="flex-1 flex items-stretch gap-3 overflow-x-auto scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5"
+                >
+                  {renderOverviewSections(true)}
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setShowSidebarSettingsModal(true)}
-                  className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
-                  title="Overview Settings & Rearrange Sections"
+                  onClick={() => topOverviewScrollRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
+                  className="btn btn-sm btn-circle bg-base-200/90 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 text-base-content/70 hover:text-primary shrink-0 shadow-xs"
+                  title="Scroll Right"
                 >
-                  <Settings size={14} />
-                  <span>Settings</span>
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
@@ -934,11 +1005,12 @@ const ExpTableEntry = () => {
             externalIsAddModalOpen={isAddModalOpen}
             externalSetIsAddModalOpen={setIsAddModalOpen}
             onOpenHeatmap={() => setShowHeatmapModal(true)}
-            isFullWidth={isSidebarCollapsed}
+            isFullWidth={isSidebarCollapsed || overviewLayout === "top"}
           />
         </div>
       </div>
-    )}
+        );
+      })()}
 
       {/* Heatmap Modal */}
       {showHeatmapModal && (
@@ -1006,7 +1078,40 @@ const ExpTableEntry = () => {
 
             {/* Body */}
             <div className="p-4 space-y-4">
-              <div className="flex items-center justify-between">
+              {/* Layout Mode Selector */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                  Overview Layout
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => saveOverviewLayout("sidebar")}
+                    className={`p-2.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      overviewLayout === "sidebar"
+                        ? "bg-primary/15 text-primary border-primary/40 shadow-2xs"
+                        : "bg-base-200/70 border-base-content/10 text-base-content/70 hover:border-primary/30"
+                    }`}
+                  >
+                    <PanelLeftOpen size={15} />
+                    <span>Left Sidebar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => saveOverviewLayout("top")}
+                    className={`p-2.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                      overviewLayout === "top"
+                        ? "bg-primary/15 text-primary border-primary/40 shadow-2xs"
+                        : "bg-base-200/70 border-base-content/10 text-base-content/70 hover:border-primary/30"
+                    }`}
+                  >
+                    <ArrowRightLeft size={15} />
+                    <span>Top Horizontal</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1 border-t border-base-content/10">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60">
                   Drag or use arrows to reorder
                 </span>
