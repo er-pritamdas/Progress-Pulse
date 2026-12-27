@@ -5,7 +5,7 @@ import { useAuth } from "../../../Context/JwtAuthContext";
 import ExpenseTable from "../../../components/Expense/ExpenseTable";
 import BankBalancesModal from "../../../components/Expense/BankBalancesModal";
 import dayjs from "dayjs";
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Eye, EyeOff, Calendar, X, Wallet, Search, Folder, ExternalLink, ArrowUp, ArrowDown, ArrowUpDown, ArrowRightLeft, Sparkles, Filter, ChevronDown, ChevronUp, Building2, CreditCard, Info, Handshake, Users, Plus, Minus, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Eye, EyeOff, Calendar, X, Wallet, Search, Folder, ExternalLink, ArrowUp, ArrowDown, ArrowUpDown, ArrowRightLeft, Sparkles, Filter, ChevronDown, ChevronUp, Building2, CreditCard, Info, Handshake, Users, Plus, Minus, RotateCcw, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getSourceTagStyle, getCategoryTagStyle } from "../../../utils/expenseTheme";
 import TransactionInfoModal from "../../../components/Expense/TransactionInfoModal";
 
@@ -77,6 +77,23 @@ const ExpTableEntry = () => {
   const [showDebit, setShowDebit] = useState(true);
   const [showCredit, setShowCredit] = useState(true);
   const [showReimbursable, setShowReimbursable] = useState(true);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem("expense_sidebar_collapsed");
+      return saved ? JSON.parse(saved) : false;
+    } catch (e) {
+      return false;
+    }
+  });
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("expense_sidebar_collapsed", JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  };
   const [showHeatmapModal, setShowHeatmapModal] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(null); // 'debit' | 'credit' | 'reimbursable' | null
   const [showBankBalancesModal, setShowBankBalancesModal] = useState(false);
@@ -332,10 +349,42 @@ const ExpTableEntry = () => {
           <span className="loading loading-spinner loading-lg text-primary"></span>
         </div>
       ) : (
-        <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <div className="flex flex-col lg:flex-row gap-5 items-start">
+
+        {/* Collapsed Sidebar Expand Button (Desktop only) */}
+        {isSidebarCollapsed && (
+          <div className="hidden lg:flex shrink-0 lg:sticky lg:top-2 z-20">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
+              title="Expand Sidebar"
+            >
+              <PanelLeftOpen size={15} className="text-primary" />
+              <span>Sidebar</span>
+            </button>
+          </div>
+        )}
 
         {/* Sidebar Controls (Left) - Sticky & Scrollable (Hidden scrollbar) */}
-        <div className="hidden lg:block w-72 shrink-0 space-y-4 lg:sticky lg:top-2 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain scroll-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden p-1 pb-8">
+        {!isSidebarCollapsed && (
+        <div className="hidden lg:block w-72 shrink-0 space-y-3.5 bg-base-200/50 border border-base-content/10 rounded-2xl p-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain scroll-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+
+          {/* Sidebar Top Bar with Hide Button */}
+          <div className="flex items-center justify-between px-2 py-1.5 bg-base-200/80 border border-base-content/10 rounded-xl">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60">
+              Overview
+            </span>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="btn btn-xs btn-ghost rounded-lg gap-1 text-[11px] font-bold text-base-content/70 hover:text-primary hover:bg-base-300/50"
+              title="Hide Sidebar"
+            >
+              <PanelLeftClose size={13} />
+              <span>Hide</span>
+            </button>
+          </div>
 
           {/* Bank Balances Card - Clickable to open Popup */}
           <div
@@ -343,7 +392,7 @@ const ExpTableEntry = () => {
               setBankModalTypeFilter("Bank");
               setShowBankBalancesModal(true);
             }}
-            className="card bg-gradient-to-br from-base-100 to-base-200 shadow-xl overflow-hidden relative group cursor-pointer hover:scale-[1.02] transition-all border border-transparent hover:border-primary/40"
+            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-primary/40"
           >
             <div className="card-body p-4 relative z-10 space-y-2">
               <div className="flex items-center justify-between">
@@ -459,7 +508,7 @@ const ExpTableEntry = () => {
                 setBankModalTypeFilter("Card");
                 setShowBankBalancesModal(true);
               }}
-              className="card bg-gradient-to-br from-base-100 to-base-200 shadow-xl overflow-hidden relative group cursor-pointer hover:scale-[1.02] transition-all border border-transparent hover:border-error/40"
+              className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-error/40"
             >
               {/* Background Icon */}
               <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -566,7 +615,7 @@ const ExpTableEntry = () => {
           {/* Debited Card */}
           <div
             onClick={() => setShowTransactionModal("debit")}
-            className="card bg-gradient-to-br from-base-100 to-base-200 shadow-xl overflow-hidden relative group cursor-pointer hover:scale-[1.02] transition-all border border-transparent hover:border-error/30"
+            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-error/40"
           >
             {/* Background Icon */}
             <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -605,7 +654,7 @@ const ExpTableEntry = () => {
           {/* Credited Card */}
           <div
             onClick={() => setShowTransactionModal("credit")}
-            className="card bg-gradient-to-br from-base-100 to-base-200 shadow-xl overflow-hidden relative group cursor-pointer hover:scale-[1.02] transition-all border border-transparent hover:border-success/30"
+            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-success/40"
           >
             {/* Background Icon */}
             <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -644,7 +693,7 @@ const ExpTableEntry = () => {
           {/* Total Reimbursable Card */}
           <div
             onClick={() => setShowTransactionModal("reimbursable")}
-            className="card bg-gradient-to-br from-base-100 to-base-200 shadow-xl overflow-hidden relative group cursor-pointer hover:scale-[1.02] transition-all border border-transparent hover:border-warning/40"
+            className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-warning/40"
           >
             {/* Background Icon */}
             <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -684,6 +733,7 @@ const ExpTableEntry = () => {
           </div>
 
         </div>
+        )}
 
         {/* Main Table Area (Right on desktop, Full width on mobile) */}
         <div className="flex-1 flex flex-col gap-3 lg:gap-6 w-full min-w-0">
