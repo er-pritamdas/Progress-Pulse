@@ -237,8 +237,8 @@ function ExpSettings() {
 
     return (
         <div className="px-0 sm:px-3 md:p-6 lg:p-8 py-0 md:py-6 w-full max-w-[1600px] mx-auto space-y-3.5 md:space-y-8 pb-24">
-            {/* Desktop Header (md and up: 100% original & untouched) */}
-            <div className="hidden md:flex justify-between items-center pb-4 border-b border-base-300">
+            {/* Desktop Header (md and up) */}
+            <div className="hidden md:flex justify-between items-center pb-4 border-b border-base-content/10">
                 <div>
                     <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                         Expense Sources
@@ -320,7 +320,7 @@ function ExpSettings() {
                 <>
                     {/* Add Source Form / Card - Desktop (md and up) */}
                     {isAddingSource && (
-                        <div className="hidden md:block card bg-base-100 shadow-xl border border-primary/40 animate-in fade-in zoom-in-95 duration-200">
+                        <div className="hidden md:block card bg-base-200/70 shadow-sm border border-base-content/10 rounded-2xl animate-in fade-in zoom-in-95 duration-200">
                             <div className="card-body p-6">
                                 <div className="flex justify-between items-center mb-4">
                                     <h3 className="text-lg font-bold flex items-center gap-2">
@@ -1045,14 +1045,19 @@ function ExpSettings() {
             {/* ========================================================================= */}
             {/* DESKTOP-ONLY ACCOUNTS & SOURCES GRID (hidden md:block)                    */}
             {/* ========================================================================= */}
-            <div className="hidden md:block space-y-4">
-                <h2 className="text-xl font-bold opacity-90">Payment Sources & Accounts</h2>
+            <div className="hidden md:block space-y-5 bg-base-200/50 border border-base-content/10 rounded-2xl p-6">
+                <div className="flex items-center justify-between pb-3 border-b border-base-content/10">
+                    <h2 className="text-xl font-bold opacity-90">Payment Sources & Accounts</h2>
+                    <span className="text-xs font-semibold text-base-content/50">
+                        {sourceTotals.length} {sourceTotals.length === 1 ? "Source" : "Sources"}
+                    </span>
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                     {sourceTotals.map((source) => (
                         <div
                             key={source._id}
-                            className="card bg-base-100 shadow-md border border-base-200 hover:border-primary/30 transition-all group"
+                            className="card bg-base-200/80 shadow-sm border border-base-content/10 hover:border-primary/40 transition-all group"
                         >
                             <div className="card-body p-5 flex flex-col justify-between">
                                 <div className="flex justify-between items-start">
@@ -1127,7 +1132,7 @@ function ExpSettings() {
                                     </div>
                                 </div>
 
-                                <div className="mt-4 pt-3 border-t border-base-200 flex justify-between items-end">
+                                <div className="mt-4 pt-3 border-t border-base-content/10 flex justify-between items-end">
                                     <div>
                                         <span className="text-[11px] text-base-content/50 uppercase tracking-wider font-semibold block">
                                             {source.type === 'Card' 
