@@ -33,7 +33,7 @@ import {
   Clock,
   Hash,
   Columns,
-  Link2,
+  Link as LinkIcon,
   CheckSquare,
   Square,
   RotateCcw,
@@ -5338,7 +5338,7 @@ export default function InvTableEntry() {
                                 }`}
                                 title={item.payslipLink?.trim() ? "Open Payslip PDF" : "No Payslip PDF Link"}
                               >
-                                <Link2 size={13} />
+                                <LinkIcon size={13} />
                               </button>
                               <button
                                 type="button"
@@ -5578,7 +5578,7 @@ export default function InvTableEntry() {
                                 }`}
                                 title={item.payslipLink?.trim() ? "Open Payslip PDF" : "No Payslip PDF Link"}
                               >
-                                <Link2 size={13} />
+                                <LinkIcon size={13} />
                               </button>
                               <button
                                 type="button"
@@ -8414,7 +8414,7 @@ export default function InvTableEntry() {
                                     }`}
                                     title={item.payslipLink?.trim() ? "Open Payslip PDF" : "No Payslip PDF Link"}
                                   >
-                                    <Link2 size={13} />
+                                    <LinkIcon size={13} />
                                   </button>
                                   <button
                                     type="button"

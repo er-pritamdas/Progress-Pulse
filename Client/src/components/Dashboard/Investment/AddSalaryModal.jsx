@@ -19,7 +19,7 @@ import {
   TrendingUp,
   ArrowRight,
   ArrowLeft,
-  Link2,
+  Link as LinkIcon,
   ExternalLink,
 } from "lucide-react";
 import { evaluateMathExpression } from "../../../utils/mathExpression";
@@ -434,7 +434,7 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
 
             <div className="sm:col-span-2 lg:col-span-3">
               <label className="label py-1 text-xs font-bold text-base-content flex items-center gap-1.5">
-                <Link2 size={14} className="text-info" /> Payslip PDF Link (Optional)
+                <LinkIcon size={14} className="text-info" /> Payslip PDF Link (Optional)
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -1125,7 +1125,7 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
 
               <div>
                 <label className="block text-[10.5px] font-bold text-base-content mb-1 flex items-center gap-1">
-                  <Link2 size={12} className="text-info" />
+                  <LinkIcon size={12} className="text-info" />
                   <span>Payslip PDF Link (Optional)</span>
                 </label>
                 <div className="flex items-center gap-1.5">
