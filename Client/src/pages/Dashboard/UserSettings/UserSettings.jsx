@@ -2114,86 +2114,8 @@ function UserSettings() {
             </div>
           </div>
 
-          {/* 2-Column Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-            {/* Left Card: Reminder Alert Channels & Preferences */}
-            <div className="card bg-base-200 border border-base-300 shadow-sm rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between">
-              <div>
-                <h4 className="text-sm sm:text-base font-black text-base-content flex items-center gap-2 mb-1">
-                  <Sparkles size={16} className="text-warning sm:w-4.5 sm:h-4.5" />
-                  Notification Preferences
-                </h4>
-                <p className="text-[11px] sm:text-xs text-base-content/70 mb-3.5 sm:mb-4">
-                  Control which pulse categories trigger automated reminders and alerts.
-                </p>
-
-                <div className="space-y-2.5 sm:space-y-3">
-                  {/* Item 1: Habits */}
-                  <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-base-100/70 border border-base-300 gap-2">
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <Activity size={16} className="sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-base-content truncate">Habit Streak Nudges</p>
-                        <p className="text-[10px] sm:text-[11px] text-base-content/60 leading-tight">Daily alerts for scheduled morning and evening habits</p>
-                      </div>
-                    </div>
-                    <input type="checkbox" defaultChecked className="toggle toggle-primary toggle-xs sm:toggle-sm shrink-0" />
-                  </div>
-
-                  {/* Item 2: Budget Thresholds */}
-                  <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-base-100/70 border border-base-300 gap-2">
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-error/10 text-error flex items-center justify-center shrink-0">
-                        <Wallet size={16} className="sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-base-content truncate">Budget Threshold Alerts</p>
-                        <p className="text-[10px] sm:text-[11px] text-base-content/60 leading-tight">Notify when spending exceeds 80% and 100% of limits</p>
-                      </div>
-                    </div>
-                    <input type="checkbox" defaultChecked className="toggle toggle-error toggle-xs sm:toggle-sm shrink-0" />
-                  </div>
-
-                  {/* Item 3: Bill & Recurring Payments */}
-                  <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-base-100/70 border border-base-300 gap-2">
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
-                        <Calendar size={16} className="sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-base-content truncate">Bill Due Dates & Subscriptions</p>
-                        <p className="text-[10px] sm:text-[11px] text-base-content/60 leading-tight">Advance reminders 48 hours before upcoming renewals</p>
-                      </div>
-                    </div>
-                    <input type="checkbox" defaultChecked className="toggle toggle-warning toggle-xs sm:toggle-sm shrink-0" />
-                  </div>
-
-                  {/* Item 4: Investment & Financial Milestones */}
-                  <div className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-base-100/70 border border-base-300 gap-2">
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
-                        <TrendingUp size={16} className="sm:w-4.5 sm:h-4.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-base-content truncate">Portfolio & Goal Milestones</p>
-                        <p className="text-[10px] sm:text-[11px] text-base-content/60 leading-tight">Celebrate achieved net-worth and saving targets</p>
-                      </div>
-                    </div>
-                    <input type="checkbox" defaultChecked className="toggle toggle-success toggle-xs sm:toggle-sm shrink-0" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-base-300 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] sm:text-xs text-base-content/60">Automated delivery via In-App Alerts & Navbar</span>
-                <span className="badge badge-xs sm:badge-sm badge-success badge-soft font-bold">Active Engine</span>
-              </div>
-            </div>
-
-            {/* Right Card: Scheduled Reminders Table & Add Modal Trigger */}
-            <div className="card bg-base-200 border border-base-300 shadow-sm rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between">
+          {/* Scheduled Reminders Full-Width Card */}
+          <div className="card bg-base-200 border border-base-300 shadow-sm rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <h4 className="text-sm sm:text-base font-black text-base-content flex items-center gap-2">
@@ -2398,7 +2320,6 @@ function UserSettings() {
                   <strong className="text-base-content">Reminder Engine Ready:</strong> Schedule custom reminders for Health, Expense, and Investment trackers to stay consistent.
                 </p>
               </div>
-            </div>
           </div>
         </div>
       )}
