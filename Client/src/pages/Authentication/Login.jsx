@@ -144,33 +144,29 @@ function Login() {
       );
     } catch (err) {
       clearLoginTimers();
-      setLoading(false);
-      setDisableButton(false);
-      const errorMessage =
-        err?.response?.data?.message || "Something went Wrong";
-      setAlertErrorMessage(errorMessage);
-      setShowErrorAlert(true);
-      setTimeout(() => {
-        setShowErrorAlert(false);
-      }, 3000);
-
       const isVerifiedError = err?.response?.data?.errors?.[0]?.isVerified === false;
 
       if (isVerifiedError) {
         try {
-          setLoading(true, "Generating OTP...");
+          setLoading(true, "Account not verified. Sending OTP...");
           setDisableButton(true);
-          await axios.post("/api/v1/users/loggedin/generate-otp", formData);
+          const otpRes = await axios.post("/api/v1/users/loggedin/generate-otp", formData);
+          const otpData = otpRes?.data?.data || {};
+          const nextFormData = {
+            ...formData,
+            username: otpData.username || formData.username,
+            email: otpData.email || formData.email,
+          };
 
-          setalertSuccessMessage("OTP Generated to your Registered Email ID");
+          setalertSuccessMessage("OTP sent to your registered email");
           localStorage.setItem("allowOtp", "true");
           setShowSuccessAlert(true);
 
           setTimeout(() => {
             setShowSuccessAlert(false);
             setLoading(false);
-            navigate("/otp", { state: { formData } });
-          }, 3000);
+            navigate("/otp", { state: { formData: nextFormData } });
+          }, 1200);
         } catch (otpErr) {
           setLoading(false);
           setDisableButton(false);
@@ -182,7 +178,18 @@ function Login() {
           localStorage.setItem("allowOtp", "false");
           setTimeout(() => setShowErrorAlert(false), 4000);
         }
+        return;
       }
+
+      setLoading(false);
+      setDisableButton(false);
+      const errorMessage =
+        err?.response?.data?.message || "Something went Wrong";
+      setAlertErrorMessage(errorMessage);
+      setShowErrorAlert(true);
+      setTimeout(() => {
+        setShowErrorAlert(false);
+      }, 3000);
     }
   };
 
