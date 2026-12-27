@@ -1,7 +1,58 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { useAuth } from '../../Context/JwtAuthContext';
+import { useLoading } from '../../Context/LoadingContext';
 
 function Banner() {
+    const navigate = useNavigate();
+    const { validToken, setvalidToken } = useAuth();
+    const { setLoading } = useLoading();
+    const [isLoggingInDemo, setIsLoggingInDemo] = useState(false);
+    const [demoError, setDemoError] = useState("");
+
+    const handleDemoLogin = async () => {
+        try {
+            setIsLoggingInDemo(true);
+            setDemoError("");
+            setLoading(true, "Launching Demo Account...");
+
+            const response = await axios.post(
+                "/api/v1/users/loggedin",
+                { username: "Demo", password: "Demo@321" },
+                { withCredentials: true }
+            );
+
+            const responseData = response.data?.data;
+            const accessToken = responseData?.accessToken;
+            const refreshToken = responseData?.refreshToken;
+            const loggedInUser = responseData?.user;
+
+            if (accessToken) localStorage.setItem("token", accessToken);
+            if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
+            localStorage.setItem("username", "Demo");
+            if (loggedInUser?.email) localStorage.setItem("email", loggedInUser.email);
+            if (loggedInUser?.fullName) localStorage.setItem("fullName", loggedInUser.fullName);
+            if (loggedInUser?.profilePic) localStorage.setItem("profilePic", loggedInUser.profilePic);
+            if (loggedInUser) {
+                try {
+                    localStorage.setItem("user_profile", JSON.stringify(loggedInUser));
+                } catch (e) {}
+            }
+
+            setTimeout(() => {
+                setLoading(false);
+                if (setvalidToken) setvalidToken(true);
+                navigate("/dashboard", { replace: true });
+            }, 600);
+        } catch (err) {
+            setLoading(false);
+            setIsLoggingInDemo(false);
+            const errMsg = err?.response?.data?.message || "Demo login failed. Please try again.";
+            setDemoError(errMsg);
+        }
+    };
     return (
         <div className="relative w-full min-h-screen flex items-center justify-center bg-base-300 overflow-hidden pt-20">
             {/* Background Glow Blobs */}
@@ -42,13 +93,29 @@ function Banner() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
                     >
-                        <button className="btn btn-primary btn-lg rounded-full px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-105">
-                            Get Started
-                        </button>
-                        <button className="btn btn-outline btn-lg rounded-full px-8 hover:bg-base-content/5 transition-all hover:scale-105">
-                            View Demo
+                        <Link
+                            to={validToken ? "/dashboard" : "/signup"}
+                            className="btn btn-primary btn-lg rounded-full px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-105"
+                        >
+                            {validToken ? "Go to Dashboard" : "Get Started"}
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={handleDemoLogin}
+                            disabled={isLoggingInDemo}
+                            className="btn btn-outline btn-lg rounded-full px-8 hover:bg-base-content/5 transition-all hover:scale-105"
+                        >
+                            {isLoggingInDemo ? (
+                                <span className="loading loading-spinner loading-sm"></span>
+                            ) : (
+                                "View Demo"
+                            )}
                         </button>
                     </motion.div>
+
+                    {demoError && (
+                        <p className="text-error text-xs font-bold mt-3">{demoError}</p>
+                    )}
                 </div>
 
                 {/* Hero Image */}
