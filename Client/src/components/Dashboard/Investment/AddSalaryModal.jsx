@@ -19,6 +19,8 @@ import {
   TrendingUp,
   ArrowRight,
   ArrowLeft,
+  Link2,
+  ExternalLink,
 } from "lucide-react";
 import { evaluateMathExpression } from "../../../utils/mathExpression";
 
@@ -36,6 +38,7 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
     variablePay: "",
     ctc: "",
     notes: "",
+    payslipLink: "",
   });
 
   const [isManualCtc, setIsManualCtc] = useState(false);
@@ -101,6 +104,7 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
             : "",
         ctc: hasCustomCtc ? String(initialData.ctc) : "",
         notes: initialData.notes || "",
+        payslipLink: initialData.payslipLink || "",
       });
       setIsManualCtc(hasCustomCtc);
     } else if (lastSalaryEntry) {
@@ -146,6 +150,7 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
             : "",
         ctc: "",
         notes: lastSalaryEntry.notes || "",
+        payslipLink: "",
       });
       setIsManualCtc(false);
     } else {
@@ -162,6 +167,7 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
         variablePay: "",
         ctc: "",
         notes: "",
+        payslipLink: "",
       });
       setIsManualCtc(false);
     }
@@ -289,6 +295,7 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
         variablePay: parseVal(formData.variablePay),
         ctc: isManualCtc && formData.ctc ? parseVal(formData.ctc) : calculated.autoCtc,
         notes: formData.notes.trim(),
+        payslipLink: (formData.payslipLink || "").trim(),
       };
 
       await onSave(payload);
@@ -422,6 +429,37 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
               />
               <span className="text-[10px] text-base-content/50 mt-1 block">
                 Additional remarks or slip reference
+              </span>
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label className="label py-1 text-xs font-bold text-base-content flex items-center gap-1.5">
+                <Link2 size={14} className="text-info" /> Payslip PDF Link (Optional)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="url"
+                  name="payslipLink"
+                  placeholder="https://drive.google.com/... or paste payslip PDF link"
+                  value={formData.payslipLink}
+                  onChange={handleChange}
+                  className="input input-bordered input-sm w-full rounded-xl text-xs bg-base-200/50 focus:bg-base-100"
+                />
+                {formData.payslipLink?.trim() && (
+                  <a
+                    href={/^https?:\/\//i.test(formData.payslipLink.trim()) ? formData.payslipLink.trim() : `https://${formData.payslipLink.trim()}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-sm btn-outline btn-info rounded-xl gap-1 shrink-0"
+                    title="Open Payslip PDF"
+                  >
+                    <ExternalLink size={13} />
+                    <span>Open</span>
+                  </a>
+                )}
+              </div>
+              <span className="text-[10px] text-base-content/50 mt-1 block">
+                Paste a Google Drive, cloud storage, or direct URL to your payslip PDF
               </span>
             </div>
           </div>
@@ -1082,6 +1120,37 @@ function AddSalaryModal({ isOpen, onClose, onSave, initialData = null, lastSalar
                 />
                 <span className="text-[9.5px] text-base-content/50 mt-0.5 block">
                   Remarks or slip reference
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-bold text-base-content mb-1 flex items-center gap-1">
+                  <Link2 size={12} className="text-info" />
+                  <span>Payslip PDF Link (Optional)</span>
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="url"
+                    name="payslipLink"
+                    placeholder="https://drive.google.com/... (payslip PDF)"
+                    value={formData.payslipLink}
+                    onChange={handleChange}
+                    className="input input-xs h-8 w-full rounded-lg bg-base-200/50 focus:bg-base-100 border-base-content/15 text-xs focus:border-primary"
+                  />
+                  {formData.payslipLink?.trim() && (
+                    <a
+                      href={/^https?:\/\//i.test(formData.payslipLink.trim()) ? formData.payslipLink.trim() : `https://${formData.payslipLink.trim()}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-xs h-8 btn-outline btn-info rounded-lg px-2 shrink-0"
+                      title="Open Payslip PDF"
+                    >
+                      <ExternalLink size={12} />
+                    </a>
+                  )}
+                </div>
+                <span className="text-[9.5px] text-base-content/50 mt-0.5 block">
+                  URL to your monthly payslip PDF
                 </span>
               </div>
 

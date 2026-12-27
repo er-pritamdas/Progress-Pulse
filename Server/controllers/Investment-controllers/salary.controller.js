@@ -47,6 +47,7 @@ export const createSalary = async (req, res) => {
       variablePay = 0,
       ctc,
       notes = "",
+      payslipLink = "",
     } = req.body;
 
     if (!month || !company) {
@@ -90,6 +91,7 @@ export const createSalary = async (req, res) => {
       variablePay: numVarPay,
       ctc: calculatedCtc,
       notes,
+      payslipLink,
     });
 
     return res.status(201).json({
@@ -130,6 +132,7 @@ export const updateSalary = async (req, res) => {
       variablePay = 0,
       ctc,
       notes = "",
+      payslipLink = "",
     } = req.body;
 
     const numBasic = Number(basicSalary) || 0;
@@ -164,6 +167,7 @@ export const updateSalary = async (req, res) => {
         variablePay: numVarPay,
         ctc: calculatedCtc,
         notes,
+        payslipLink,
       },
       { new: true }
     );

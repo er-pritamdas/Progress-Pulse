@@ -33,6 +33,7 @@ import {
   Clock,
   Hash,
   Columns,
+  Link2,
   CheckSquare,
   Square,
   RotateCcw,
@@ -1563,6 +1564,13 @@ export default function InvTableEntry() {
     fetchSalaries();
     fetchPfWithdrawals();
   }, []);
+
+  const handleOpenPayslipLink = (rawUrl) => {
+    const trimmed = (rawUrl || "").trim();
+    if (!trimmed) return;
+    const url = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
 
   const handleOpenAddSalaryModal = () => {
     setEditingSalary(null);
@@ -5234,7 +5242,7 @@ export default function InvTableEntry() {
                       <th className="py-3 px-3 text-right min-w-[110px] font-black bg-base-200/80 border-b border-base-300" title="Total Earnings + E6r PF">
                         CTC
                       </th>
-                      <th className="sticky right-0 z-30 bg-base-200 py-3 px-3 text-center min-w-[80px] max-w-[80px] border-b border-l border-base-300 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)]">
+                      <th className="sticky right-0 z-30 bg-base-200 py-3 px-3 text-center min-w-[96px] max-w-[96px] border-b border-l border-base-300 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)]">
                         Actions
                       </th>
                     </tr>
@@ -5317,8 +5325,21 @@ export default function InvTableEntry() {
                           <td className="py-3 px-3 text-right font-mono font-black text-base-content whitespace-nowrap border-b border-base-200/60">
                             ₹{ctc.toLocaleString("en-IN")}
                           </td>
-                          <td className="sticky right-0 z-10 bg-base-100 group-hover:bg-base-200 py-3 px-3 text-center whitespace-nowrap min-w-[80px] max-w-[80px] border-b border-l border-base-200/80 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)] transition-colors">
-                            <div className="flex items-center justify-center gap-1">
+                          <td className="sticky right-0 z-10 bg-base-100 group-hover:bg-base-200 py-3 px-3 text-center whitespace-nowrap min-w-[96px] max-w-[96px] border-b border-l border-base-200/80 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)] transition-colors">
+                            <div className="flex items-center justify-center gap-0.5">
+                              <button
+                                type="button"
+                                disabled={!item.payslipLink?.trim()}
+                                onClick={() => handleOpenPayslipLink(item.payslipLink)}
+                                className={`btn btn-ghost btn-xs btn-circle transition-colors ${
+                                  item.payslipLink?.trim()
+                                    ? "text-info hover:text-info hover:bg-info/10 cursor-pointer"
+                                    : "text-base-content/25 cursor-not-allowed"
+                                }`}
+                                title={item.payslipLink?.trim() ? "Open Payslip PDF" : "No Payslip PDF Link"}
+                              >
+                                <Link2 size={13} />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleEditSalary(item)}
@@ -5414,7 +5435,7 @@ export default function InvTableEntry() {
                       <th className="py-3.5 px-4 text-right min-w-[140px] font-black border-b border-base-300" title="Total Earnings + E6r PF">
                         CTC
                       </th>
-                      <th className="sticky right-0 z-30 bg-base-200 py-3.5 px-4 text-center min-w-[80px] max-w-[80px] border-b border-l border-base-300 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)]">
+                      <th className="sticky right-0 z-30 bg-base-200 py-3.5 px-4 text-center min-w-[96px] max-w-[96px] border-b border-l border-base-300 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)]">
                         Actions
                       </th>
                     </tr>
@@ -5544,8 +5565,21 @@ export default function InvTableEntry() {
                               Earnings + E6r PF
                             </div>
                           </td>
-                          <td className="sticky right-0 z-10 bg-base-100 group-hover:bg-base-200 py-3.5 px-4 text-center whitespace-nowrap min-w-[80px] max-w-[80px] border-b border-l border-base-200/80 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)] transition-colors">
-                            <div className="flex items-center justify-center gap-1">
+                          <td className="sticky right-0 z-10 bg-base-100 group-hover:bg-base-200 py-3.5 px-4 text-center whitespace-nowrap min-w-[96px] max-w-[96px] border-b border-l border-base-200/80 shadow-[-3px_0_5px_-2px_rgba(0,0,0,0.08)] dark:shadow-[-3px_0_8px_-2px_rgba(0,0,0,0.4)] transition-colors">
+                            <div className="flex items-center justify-center gap-0.5">
+                              <button
+                                type="button"
+                                disabled={!item.payslipLink?.trim()}
+                                onClick={() => handleOpenPayslipLink(item.payslipLink)}
+                                className={`btn btn-ghost btn-xs btn-circle transition-colors ${
+                                  item.payslipLink?.trim()
+                                    ? "text-info hover:text-info hover:bg-info/10 cursor-pointer"
+                                    : "text-base-content/25 cursor-not-allowed"
+                                }`}
+                                title={item.payslipLink?.trim() ? "Open Payslip PDF" : "No Payslip PDF Link"}
+                              >
+                                <Link2 size={13} />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleEditSalary(item)}
@@ -8369,6 +8403,19 @@ export default function InvTableEntry() {
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-0.5 border-l border-base-content/10 pl-1.5 ml-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={!item.payslipLink?.trim()}
+                                    onClick={() => handleOpenPayslipLink(item.payslipLink)}
+                                    className={`p-1 rounded-lg transition-colors ${
+                                      item.payslipLink?.trim()
+                                        ? "text-info hover:bg-info/10 cursor-pointer"
+                                        : "text-base-content/25 cursor-not-allowed"
+                                    }`}
+                                    title={item.payslipLink?.trim() ? "Open Payslip PDF" : "No Payslip PDF Link"}
+                                  >
+                                    <Link2 size={13} />
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => handleEditSalary(item)}
