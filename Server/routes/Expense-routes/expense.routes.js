@@ -20,6 +20,7 @@ import {
     deleteSalary,
     copyCategoriesFromLastMonth
 } from "../../controllers/expense.controller.js";
+import { exportExpenseDataToEmail } from "../../controllers/Expense-controllers/ExpenseExport.controller.js";
 
 const router = Router();
 
@@ -69,5 +70,9 @@ router.route("/transaction")
 router.route("/transaction/:id")
     .patch(updateTransaction)
     .delete(deleteTransaction);
+
+// Export Expense Data to Email (.xlsx)
+router.route("/export")
+    .post(exportExpenseDataToEmail);
 
 export default router;

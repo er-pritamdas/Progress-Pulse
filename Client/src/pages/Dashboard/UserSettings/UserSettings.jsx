@@ -710,6 +710,14 @@ function UserSettings() {
       startDate: new Date(Date.now() - 30 * 86400000).toISOString().split("T")[0],
       endDate: new Date().toISOString().split("T")[0],
     },
+    expense: {
+      startDate: new Date(Date.now() - 30 * 86400000).toISOString().split("T")[0],
+      endDate: new Date().toISOString().split("T")[0],
+    },
+    investment: {
+      startDate: "",
+      endDate: "",
+    },
   });
 
   const [exportLoading, setExportLoading] = useState({
@@ -717,6 +725,8 @@ function UserSettings() {
     food: false,
     health: false,
     journal: false,
+    expense: false,
+    investment: false,
   });
 
   const handlePresetRange = (type, days) => {
@@ -782,6 +792,10 @@ function UserSettings() {
         endpoint = "/v1/dashboard/habit/health-report/export";
       } else if (type === "journal") {
         endpoint = "/v1/dashboard/habit/journal/export";
+      } else if (type === "expense") {
+        endpoint = "/v1/dashboard/expense/export";
+      } else if (type === "investment") {
+        endpoint = "/v1/dashboard/investment/export";
       }
 
       const res = await axiosInstance.post(endpoint, payload);
@@ -2746,6 +2760,32 @@ function UserSettings() {
             </button>
             <button
               type="button"
+              onClick={() => setSelectedExportTracker("expense")}
+              className={`btn btn-xs rounded-xl font-bold whitespace-nowrap gap-1.5 shrink-0 ${
+                selectedExportTracker === "expense"
+                  ? "btn-error text-error-content shadow-xs"
+                  : "btn-ghost bg-base-200/90 border border-base-300 text-base-content/80"
+              }`}
+            >
+              <Wallet size={13} />
+              <span>Expense</span>
+              <span className={`badge badge-xs text-[9px] px-1 py-0 ${selectedExportTracker === "expense" ? "badge-neutral" : "badge-outline"}`}>4</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedExportTracker("investment")}
+              className={`btn btn-xs rounded-xl font-bold whitespace-nowrap gap-1.5 shrink-0 ${
+                selectedExportTracker === "investment"
+                  ? "btn-success text-success-content shadow-xs"
+                  : "btn-ghost bg-base-200/90 border border-base-300 text-base-content/80"
+              }`}
+            >
+              <TrendingUp size={13} />
+              <span>Investment</span>
+              <span className={`badge badge-xs text-[9px] px-1 py-0 ${selectedExportTracker === "investment" ? "badge-neutral" : "badge-outline"}`}>6</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setSelectedExportTracker("all")}
               className={`btn btn-xs rounded-xl font-bold whitespace-nowrap gap-1.5 shrink-0 ${
                 selectedExportTracker === "all"
@@ -2772,7 +2812,7 @@ function UserSettings() {
                       Select tracker module
                     </p>
                   </div>
-                  <span className="badge badge-neutral badge-xs font-bold">4 Trackers</span>
+                  <span className="badge badge-neutral badge-xs font-bold">6 Trackers</span>
                 </div>
 
                 {/* Vertically Stacked Tracker Items */}
@@ -2879,6 +2919,58 @@ function UserSettings() {
                       </div>
                     </div>
                     <span className="badge badge-xs badge-outline font-mono shrink-0">3 Sheets</span>
+                  </button>
+
+                  {/* Expense Tracker */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedExportTracker("expense")}
+                    className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                      selectedExportTracker === "expense"
+                        ? "bg-error/15 border-error text-base-content shadow-sm ring-1 ring-error/30"
+                        : "bg-base-100/70 border-base-300 text-base-content/80 hover:bg-base-300/60 hover:text-base-content"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        selectedExportTracker === "expense"
+                          ? "bg-error text-error-content"
+                          : "bg-error/15 text-error"
+                      }`}>
+                        <Wallet size={18} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold truncate">Expense Tracker</div>
+                        <div className="text-[10px] text-base-content/60 truncate">Transactions & budgets</div>
+                      </div>
+                    </div>
+                    <span className="badge badge-xs badge-outline font-mono shrink-0">4 Sheets</span>
+                  </button>
+
+                  {/* Investment Tracker */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedExportTracker("investment")}
+                    className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                      selectedExportTracker === "investment"
+                        ? "bg-success/15 border-success text-base-content shadow-sm ring-1 ring-success/30"
+                        : "bg-base-100/70 border-base-300 text-base-content/80 hover:bg-base-300/60 hover:text-base-content"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        selectedExportTracker === "investment"
+                          ? "bg-success text-success-content"
+                          : "bg-success/15 text-success"
+                      }`}>
+                        <TrendingUp size={18} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold truncate">Investment Tracker</div>
+                        <div className="text-[10px] text-base-content/60 truncate">Stocks, MF, FD, RD & Salary</div>
+                      </div>
+                    </div>
+                    <span className="badge badge-xs badge-outline font-mono shrink-0">6 Sheets</span>
                   </button>
 
                   {/* Divider & All Trackers */}
@@ -3448,6 +3540,264 @@ function UserSettings() {
                     <>
                       <Send size={15} />
                       <span>Export Journal Data</span>
+                    </>
+                  )}
+                </button>
+                <p className="text-[10px] sm:text-[11px] text-center text-base-content/50 mt-1.5 sm:mt-2">
+                  Delivered as formatted <code className="text-[10px] sm:text-xs font-bold">.xlsx</code> to your inbox
+                </p>
+              </div>
+            </div>
+          )}
+
+          {(selectedExportTracker === "all" || selectedExportTracker === "expense") && (
+            /* CARD 5: Expense Tracker Export */
+            <div className="card bg-base-200 border border-base-300 shadow-sm rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between hover:border-error/40 transition-colors">
+              <div>
+                <div className="flex items-start justify-between gap-3 mb-3 sm:mb-4">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-error/15 border border-error/30 text-error flex items-center justify-center shrink-0">
+                    <Wallet size={20} className="sm:w-6 sm:h-6" />
+                  </div>
+                  <span className="badge badge-error badge-soft text-[10px] sm:text-[11px] font-bold">
+                    Expense Tracker
+                  </span>
+                </div>
+
+                <h4 className="text-base sm:text-lg font-black text-base-content tracking-tight">
+                  Expenses, Sources &amp; Budgets
+                </h4>
+                <p className="text-xs text-base-content/70 mt-1 mb-4 sm:mb-5 leading-relaxed min-h-0 sm:min-h-[36px]">
+                  Full ledger of debits, credits, transfers, payment source balances, category budgets, and monthly salaries.
+                </p>
+
+                <div className="bg-base-100/60 border border-base-300 rounded-xl sm:rounded-2xl p-3 sm:p-3.5 mb-4 sm:mb-5 space-y-2.5 sm:space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-base-content/60 flex items-center gap-1.5">
+                      <Calendar size={13} /> Date Range
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handlePresetRange("expense", 7)}
+                        className={`btn btn-xs rounded-lg text-[10px] font-semibold px-2 h-6 min-h-0 ${
+                          isPresetActive("expense", 7)
+                            ? "btn-error text-error-content"
+                            : "btn-ghost text-base-content/70 hover:bg-base-300"
+                        }`}
+                      >
+                        7D
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePresetRange("expense", 30)}
+                        className={`btn btn-xs rounded-lg text-[10px] font-semibold px-2 h-6 min-h-0 ${
+                          isPresetActive("expense", 30)
+                            ? "btn-error text-error-content"
+                            : "btn-ghost text-base-content/70 hover:bg-base-300"
+                        }`}
+                      >
+                        30D
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePresetRange("expense", 0)}
+                        className={`btn btn-xs rounded-lg text-[10px] font-semibold px-2 h-6 min-h-0 ${
+                          isPresetActive("expense", 0)
+                            ? "btn-error text-error-content"
+                            : "btn-ghost text-base-content/70 hover:bg-base-300"
+                        }`}
+                      >
+                        All
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-base-content/50 block mb-0.5 sm:mb-1">Start Date</label>
+                      <input
+                        type="date"
+                        value={exportRanges.expense.startDate}
+                        onChange={(e) => handleExportDateChange("expense", "startDate", e.target.value)}
+                        className="input input-xs input-bordered w-full rounded-lg bg-base-200/80 text-[11px] sm:text-xs font-mono py-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-base-content/50 block mb-0.5 sm:mb-1">End Date</label>
+                      <input
+                        type="date"
+                        value={exportRanges.expense.endDate}
+                        onChange={(e) => handleExportDateChange("expense", "endDate", e.target.value)}
+                        className="input input-xs input-bordered w-full rounded-lg bg-base-200/80 text-[11px] sm:text-xs font-mono py-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mb-4 sm:mb-5 space-y-1 sm:space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-base-content/50 mb-1">
+                    Included Worksheets (4 Sheets)
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-base-content/80 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-error shrink-0"></span>
+                    <span><strong>Transactions:</strong> Credits, debits, transfers &amp; notes</span>
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-base-content/80 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-error shrink-0"></span>
+                    <span><strong>Payment Sources:</strong> Banks, wallets &amp; card limits</span>
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-base-content/80 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-error shrink-0"></span>
+                    <span><strong>Category Budgets &amp; Salaries:</strong> Monthly plans</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleTriggerExport("expense")}
+                  disabled={exportLoading.expense}
+                  className="btn btn-error btn-sm sm:btn-md w-full rounded-xl sm:rounded-2xl gap-2 font-bold shadow-md shadow-error/20 text-error-content text-xs sm:text-sm"
+                >
+                  {exportLoading.expense ? (
+                    <>
+                      <span className="loading loading-spinner loading-xs"></span>
+                      <span>Dispatching Email...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={15} />
+                      <span>Export Expense Data</span>
+                    </>
+                  )}
+                </button>
+                <p className="text-[10px] sm:text-[11px] text-center text-base-content/50 mt-1.5 sm:mt-2">
+                  Delivered as formatted <code className="text-[10px] sm:text-xs font-bold">.xlsx</code> to your inbox
+                </p>
+              </div>
+            </div>
+          )}
+
+          {(selectedExportTracker === "all" || selectedExportTracker === "investment") && (
+            /* CARD 6: Investment Tracker Export */
+            <div className="card bg-base-200 border border-base-300 shadow-sm rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between hover:border-success/40 transition-colors">
+              <div>
+                <div className="flex items-start justify-between gap-3 mb-3 sm:mb-4">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-success/15 border border-success/30 text-success flex items-center justify-center shrink-0">
+                    <TrendingUp size={20} className="sm:w-6 sm:h-6" />
+                  </div>
+                  <span className="badge badge-success badge-soft text-[10px] sm:text-[11px] font-bold">
+                    Investment Tracker
+                  </span>
+                </div>
+
+                <h4 className="text-base sm:text-lg font-black text-base-content tracking-tight">
+                  Portfolio, Salary &amp; Planners
+                </h4>
+                <p className="text-xs text-base-content/70 mt-1 mb-4 sm:mb-5 leading-relaxed min-h-0 sm:min-h-[36px]">
+                  Complete wealth export covering Stock Trades, Mutual Funds, FDs, RDs, Salary/Payslips, and Financial Planners.
+                </p>
+
+                <div className="bg-base-100/60 border border-base-300 rounded-xl sm:rounded-2xl p-3 sm:p-3.5 mb-4 sm:mb-5 space-y-2.5 sm:space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-base-content/60 flex items-center gap-1.5">
+                      <Calendar size={13} /> Date Range
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handlePresetRange("investment", 7)}
+                        className={`btn btn-xs rounded-lg text-[10px] font-semibold px-2 h-6 min-h-0 ${
+                          isPresetActive("investment", 7)
+                            ? "btn-success text-success-content"
+                            : "btn-ghost text-base-content/70 hover:bg-base-300"
+                        }`}
+                      >
+                        7D
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePresetRange("investment", 30)}
+                        className={`btn btn-xs rounded-lg text-[10px] font-semibold px-2 h-6 min-h-0 ${
+                          isPresetActive("investment", 30)
+                            ? "btn-success text-success-content"
+                            : "btn-ghost text-base-content/70 hover:bg-base-300"
+                        }`}
+                      >
+                        30D
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePresetRange("investment", 0)}
+                        className={`btn btn-xs rounded-lg text-[10px] font-semibold px-2 h-6 min-h-0 ${
+                          isPresetActive("investment", 0)
+                            ? "btn-success text-success-content"
+                            : "btn-ghost text-base-content/70 hover:bg-base-300"
+                        }`}
+                      >
+                        All
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-base-content/50 block mb-0.5 sm:mb-1">Start Date</label>
+                      <input
+                        type="date"
+                        value={exportRanges.investment.startDate}
+                        onChange={(e) => handleExportDateChange("investment", "startDate", e.target.value)}
+                        className="input input-xs input-bordered w-full rounded-lg bg-base-200/80 text-[11px] sm:text-xs font-mono py-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-base-content/50 block mb-0.5 sm:mb-1">End Date</label>
+                      <input
+                        type="date"
+                        value={exportRanges.investment.endDate}
+                        onChange={(e) => handleExportDateChange("investment", "endDate", e.target.value)}
+                        className="input input-xs input-bordered w-full rounded-lg bg-base-200/80 text-[11px] sm:text-xs font-mono py-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mb-4 sm:mb-5 space-y-1 sm:space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-base-content/50 mb-1">
+                    Included Worksheets (6 Sheets)
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-base-content/80 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0"></span>
+                    <span><strong>Stocks &amp; Mutual Funds:</strong> Trades, holdings &amp; SIPs</span>
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-base-content/80 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0"></span>
+                    <span><strong>FD &amp; RD:</strong> Deposits, interest rates &amp; maturity</span>
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-base-content/80 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0"></span>
+                    <span><strong>Salary &amp; Planners:</strong> Payslips &amp; goal plans</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleTriggerExport("investment")}
+                  disabled={exportLoading.investment}
+                  className="btn btn-success btn-sm sm:btn-md w-full rounded-xl sm:rounded-2xl gap-2 font-bold shadow-md shadow-success/20 text-success-content text-xs sm:text-sm"
+                >
+                  {exportLoading.investment ? (
+                    <>
+                      <span className="loading loading-spinner loading-xs"></span>
+                      <span>Dispatching Email...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={15} />
+                      <span>Export Investment Data</span>
                     </>
                   )}
                 </button>

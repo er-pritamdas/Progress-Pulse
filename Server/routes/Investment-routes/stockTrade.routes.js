@@ -6,6 +6,7 @@ import {
   updateStockTrade,
   deleteStockTrade,
 } from "../../controllers/Investment-controllers/stockTrade.controller.js";
+import { exportInvestmentDataToEmail } from "../../controllers/Investment-controllers/InvestmentExport.controller.js";
 import {
   getAllMutualFunds,
   createMutualFund,
@@ -227,5 +228,10 @@ router
 router
   .route("/planner/:id/clear")
   .put(clearPlanAllocations);
+
+// Export Investment Data to Email (.xlsx)
+router
+  .route("/export")
+  .post(exportInvestmentDataToEmail);
 
 export default router;
