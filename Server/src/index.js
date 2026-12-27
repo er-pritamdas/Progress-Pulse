@@ -6,6 +6,7 @@ dotenv.config({
 })
 
 import { seedFoodDatabase } from '../utils/seedFoodDatabase.js';
+import { startReminderScheduler } from '../utils/reminderScheduler.js';
 
 // -------------------------Db Connection----------------------
 connectDB()
@@ -13,6 +14,9 @@ connectDB()
 .then(() => {
     // Seed Food Database from CSV if empty or out of sync
     seedFoodDatabase();
+
+    // Start background email reminder scheduler
+    startReminderScheduler();
 
     // Maker Server listen on port 
     const PORT = process.env.PORT || 8000;

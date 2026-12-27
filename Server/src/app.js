@@ -10,6 +10,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import loggedOutUserRoutes from "../routes/User-routes/loggedOutUser.routes.js";
 import existingUserRoutes from "../routes/User-routes/existingUser.routes.js";
+import reminderRoutes from "../routes/User-routes/reminder.routes.js";
 import client from "prom-client"
 
 const app = express()
@@ -53,6 +54,8 @@ app.use("/api/v1/users/logout", loggedOutUserRoutes)
 app.use("/api/v1/users/forgot-password-verification", existingUserRoutes)
 
 // --------------------------- Protected Routes --------------------------
+// User Reminders Routes
+app.use("/api/v1/users/reminders", reminderRoutes)
 // Dashboard Routes
 app.use("/api/v1/dashboard", dashboardRoutes)
 // Habit Tracker Routes

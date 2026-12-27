@@ -327,15 +327,11 @@ function UserSettings() {
   });
   const [showPassword, setShowPassword] = useState(false);
 
-  // Scheduled Reminders State (Health, Expense, Investment)
-  const [reminders, setReminders] = useState(() => {
-    try {
-      const saved = localStorage.getItem("pulse_scheduled_reminders");
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+  // Scheduled Reminders State (Health, Expense, Investment - DB backed)
+  const [reminders, setReminders] = useState([]);
+  const [loadingReminders, setLoadingReminders] = useState(false);
+  const [savingReminder, setSavingReminder] = useState(false);
+  const [testingReminderId, setTestingReminderId] = useState(null);
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
   const [editingReminderId, setEditingReminderId] = useState(null);
   const [reminderForm, setReminderForm] = useState({
@@ -347,14 +343,29 @@ function UserSettings() {
     dayOfMonth: "1",
     date: "",
     notes: "",
+    emailDelivery: true,
   });
 
-  const persistReminders = (list) => {
-    setReminders(list);
-    try {
-      localStorage.setItem("pulse_scheduled_reminders", JSON.stringify(list));
-    } catch (e) {}
-  };
+  useEffect(() => {
+    let mounted = true;
+    const fetchReminders = async () => {
+      try {
+        setLoadingReminders(true);
+        const res = await axiosInstance.get("/v1/users/reminders");
+        if (mounted && res.data?.success) {
+          setReminders(res.data.data || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch reminders:", err);
+      } finally {
+        if (mounted) setLoadingReminders(false);
+      }
+    };
+    fetchReminders();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const openAddReminderModal = (defaultTracker = "health") => {
     setEditingReminderId(null);
@@ -367,58 +378,101 @@ function UserSettings() {
       dayOfMonth: "1",
       date: new Date().toISOString().slice(0, 10),
       notes: "",
+      emailDelivery: true,
     });
     setIsReminderModalOpen(true);
   };
 
   const openEditReminderModal = (item) => {
-    setEditingReminderId(item.id);
+    setEditingReminderId(item.id || item._id);
     setReminderForm({
       tracker: item.tracker || "health",
       title: item.title || "",
       frequency: item.frequency || "Daily",
       time: item.time || "09:00",
       dayOfWeek: item.dayOfWeek || "Monday",
-      dayOfMonth: item.dayOfMonth || "1",
+      dayOfMonth: String(item.dayOfMonth || "1"),
       date: item.date || new Date().toISOString().slice(0, 10),
       notes: item.notes || "",
+      emailDelivery: item.emailDelivery !== false,
     });
     setIsReminderModalOpen(true);
   };
 
-  const handleSaveReminder = (e) => {
+  const handleSaveReminder = async (e) => {
     e.preventDefault();
     if (!reminderForm.title.trim()) return;
 
-    if (editingReminderId) {
-      const updated = reminders.map((r) =>
-        r.id === editingReminderId
-          ? { ...r, ...reminderForm, title: reminderForm.title.trim(), notes: reminderForm.notes.trim() }
-          : r
-      );
-      persistReminders(updated);
-    } else {
-      const newItem = {
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    try {
+      setSavingReminder(true);
+      const payload = {
         ...reminderForm,
         title: reminderForm.title.trim(),
         notes: reminderForm.notes.trim(),
-        enabled: true,
-        createdAt: new Date().toISOString(),
+        dayOfMonth: Number(reminderForm.dayOfMonth) || 1,
+        timezone: getActiveTimeZone(),
       };
-      persistReminders([newItem, ...reminders]);
+
+      if (editingReminderId) {
+        const res = await axiosInstance.patch(`/v1/users/reminders/${editingReminderId}`, payload);
+        if (res.data?.success) {
+          const updatedItem = res.data.data;
+          setReminders((prev) =>
+            prev.map((r) => ((r.id || r._id) === editingReminderId ? updatedItem : r))
+          );
+        }
+      } else {
+        const res = await axiosInstance.post("/v1/users/reminders", payload);
+        if (res.data?.success) {
+          setReminders((prev) => [res.data.data, ...prev]);
+        }
+      }
+      setIsReminderModalOpen(false);
+    } catch (err) {
+      console.error("Failed to save reminder:", err);
+      showError(err?.response?.data?.message || "Failed to save reminder");
+    } finally {
+      setSavingReminder(false);
     }
-    setIsReminderModalOpen(false);
   };
 
-  const handleToggleReminder = (id) => {
-    persistReminders(
-      reminders.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
+  const handleToggleReminder = async (item) => {
+    const id = item.id || item._id;
+    const nextEnabled = !item.enabled;
+    setReminders((prev) =>
+      prev.map((r) => ((r.id || r._id) === id ? { ...r, enabled: nextEnabled } : r))
     );
+    try {
+      await axiosInstance.patch(`/v1/users/reminders/${id}`, { enabled: nextEnabled });
+    } catch (err) {
+      // revert on error
+      setReminders((prev) =>
+        prev.map((r) => ((r.id || r._id) === id ? { ...r, enabled: !nextEnabled } : r))
+      );
+    }
   };
 
-  const handleDeleteReminder = (id) => {
-    persistReminders(reminders.filter((r) => r.id !== id));
+  const handleDeleteReminder = async (id) => {
+    try {
+      await axiosInstance.delete(`/v1/users/reminders/${id}`);
+      setReminders((prev) => prev.filter((r) => (r.id || r._id) !== id));
+    } catch (err) {
+      console.error("Failed to delete reminder:", err);
+      showError(err?.response?.data?.message || "Failed to delete reminder");
+    }
+  };
+
+  const handleSendTestReminder = async (item) => {
+    const id = item.id || item._id;
+    try {
+      setTestingReminderId(id);
+      const res = await axiosInstance.post(`/v1/users/reminders/${id}/test-email`);
+      showSuccess(res.data?.message || "Test reminder email sent!");
+    } catch (err) {
+      showError(err?.response?.data?.message || "Failed to send test reminder email");
+    } finally {
+      setTestingReminderId(null);
+    }
   };
 
   const location = useLocation();
@@ -2135,7 +2189,11 @@ function UserSettings() {
                   Manage custom schedules across Health, Expense, and Investment trackers.
                 </p>
 
-                {reminders.length === 0 ? (
+                {loadingReminders ? (
+                  <div className="p-10 flex items-center justify-center rounded-2xl border border-base-300 bg-base-100/70">
+                    <span className="loading loading-spinner loading-md text-primary"></span>
+                  </div>
+                ) : reminders.length === 0 ? (
                   <div className="rounded-2xl border border-base-300 bg-base-100/70 overflow-hidden">
                     {/* Empty Table Header */}
                     <div className="hidden sm:grid grid-cols-12 gap-2 px-4 py-2.5 bg-base-200/70 border-b border-base-300 text-[10px] font-extrabold uppercase tracking-wider text-base-content/55">
@@ -2200,8 +2258,9 @@ function UserSettings() {
                                 ? `${rem.date || "Once"} • ${rem.time}`
                                 : `Daily • ${rem.time}`;
 
+                            const remId = rem.id || rem._id;
                             return (
-                              <tr key={rem.id} className={!rem.enabled ? "opacity-55" : ""}>
+                              <tr key={remId} className={!rem.enabled ? "opacity-55" : ""}>
                                 <td>
                                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${trackerMeta.badge}`}>
                                     {trackerMeta.icon}
@@ -2225,11 +2284,24 @@ function UserSettings() {
                                   <input
                                     type="checkbox"
                                     checked={Boolean(rem.enabled)}
-                                    onChange={() => handleToggleReminder(rem.id)}
+                                    onChange={() => handleToggleReminder(rem)}
                                     className="toggle toggle-primary toggle-xs"
                                   />
                                 </td>
                                 <td className="text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    disabled={testingReminderId === remId}
+                                    onClick={() => handleSendTestReminder(rem)}
+                                    className="btn btn-ghost btn-xs btn-circle text-info hover:bg-info/10"
+                                    title="Send Test Email Now"
+                                  >
+                                    {testingReminderId === remId ? (
+                                      <span className="loading loading-spinner loading-xs"></span>
+                                    ) : (
+                                      <Send size={12} />
+                                    )}
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => openEditReminderModal(rem)}
@@ -2240,7 +2312,7 @@ function UserSettings() {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => handleDeleteReminder(rem.id)}
+                                    onClick={() => handleDeleteReminder(remId)}
                                     className="btn btn-ghost btn-xs btn-circle text-error hover:bg-error/10"
                                     title="Delete Reminder"
                                   >
@@ -2273,8 +2345,9 @@ function UserSettings() {
                             ? `${rem.date || "Once"} • ${rem.time}`
                             : `Daily • ${rem.time}`;
 
+                        const remId = rem.id || rem._id;
                         return (
-                          <div key={rem.id} className={`p-3 space-y-1.5 ${!rem.enabled ? "opacity-55" : ""}`}>
+                          <div key={remId} className={`p-3 space-y-1.5 ${!rem.enabled ? "opacity-55" : ""}`}>
                             <div className="flex items-center justify-between gap-2">
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${trackerMeta.badge}`}>
                                 {trackerMeta.icon}
@@ -2284,9 +2357,22 @@ function UserSettings() {
                                 <input
                                   type="checkbox"
                                   checked={Boolean(rem.enabled)}
-                                  onChange={() => handleToggleReminder(rem.id)}
+                                  onChange={() => handleToggleReminder(rem)}
                                   className="toggle toggle-primary toggle-xs"
                                 />
+                                <button
+                                  type="button"
+                                  disabled={testingReminderId === remId}
+                                  onClick={() => handleSendTestReminder(rem)}
+                                  className="btn btn-ghost btn-xs btn-circle text-info"
+                                  title="Send Test Email"
+                                >
+                                  {testingReminderId === remId ? (
+                                    <span className="loading loading-spinner loading-xs"></span>
+                                  ) : (
+                                    <Send size={12} />
+                                  )}
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => openEditReminderModal(rem)}
@@ -2296,7 +2382,7 @@ function UserSettings() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleDeleteReminder(rem.id)}
+                                  onClick={() => handleDeleteReminder(remId)}
                                   className="btn btn-ghost btn-xs btn-circle text-error"
                                 >
                                   <Trash2 size={12} />
@@ -2515,6 +2601,25 @@ function UserSettings() {
                   />
                 </div>
 
+                {/* Email Delivery Toggle */}
+                <div className="flex items-center justify-between p-3 rounded-2xl bg-base-200/70 border border-base-content/10">
+                  <div className="flex items-center gap-2.5">
+                    <Mail size={15} className="text-primary shrink-0" />
+                    <div>
+                      <p className="text-xs font-bold text-base-content">Send Email Alert</p>
+                      <p className="text-[10px] text-base-content/60">Deliver reminder to your registered email</p>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(reminderForm.emailDelivery)}
+                    onChange={(e) =>
+                      setReminderForm((prev) => ({ ...prev, emailDelivery: e.target.checked }))
+                    }
+                    className="toggle toggle-primary toggle-sm"
+                  />
+                </div>
+
                 {/* Footer */}
                 <div className="pt-2 border-t border-base-content/10 flex items-center justify-end gap-2">
                   <button
@@ -2526,9 +2631,14 @@ function UserSettings() {
                   </button>
                   <button
                     type="submit"
+                    disabled={savingReminder}
                     className="btn btn-sm btn-primary rounded-xl font-bold px-5 gap-1.5"
                   >
-                    <Save size={14} />
+                    {savingReminder ? (
+                      <span className="loading loading-spinner loading-xs"></span>
+                    ) : (
+                      <Save size={14} />
+                    )}
                     <span>{editingReminderId ? "Update Reminder" : "Save Reminder"}</span>
                   </button>
                 </div>
