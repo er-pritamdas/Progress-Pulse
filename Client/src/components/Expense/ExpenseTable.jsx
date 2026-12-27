@@ -152,8 +152,13 @@ const ExpenseTable = ({
     externalSetRowLimit,
     externalIsAddModalOpen,
     externalSetIsAddModalOpen,
-    onOpenHeatmap
+    onOpenHeatmap,
+    isFullWidth = false
 }) => {
+    const descColClass = isFullWidth ? "flex-[0.85] min-w-[140px] max-w-[260px]" : "flex-1 min-w-[150px]";
+    const fromColClass = isFullWidth ? "flex-[1.1] min-w-[175px]" : "w-[135px] shrink-0";
+    const catColClass = isFullWidth ? "flex-[1.35] min-w-[210px]" : "w-[145px] shrink-0";
+    const subCatColClass = isFullWidth ? "w-[165px] shrink-0" : "w-[145px] shrink-0";
     const dispatch = useDispatch();
     const { transactions, categories, sources, loading, currentMonth, undoStack = [], redoStack = [] } = useSelector((state) => state.expense);
     const [messageApi, contextHolder] = message.useMessage();
@@ -391,7 +396,7 @@ const ExpenseTable = ({
         const style = getSourceTagStyle(sourceObj || sourceName, sources);
         const isCard = sourceObj?.type === 'Card';
         return (
-            <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 max-w-[120px]`} title={sourceName}>
+            <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 ${isSmall ? "max-w-[120px]" : "max-w-full"}`} title={sourceName}>
                 {isCard ? <CreditCard size={iconSize} className="shrink-0 text-rose-500" /> : <Wallet size={iconSize} className="shrink-0" />}
                 <span className="truncate">{sourceName}</span>
             </span>
@@ -407,7 +412,7 @@ const ExpenseTable = ({
             const targetName = targetObj?.name || (typeof targetObj === 'string' ? targetObj : 'Bank');
             const style = getSourceTagStyle(targetObj || targetName, sources);
             return (
-                <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 max-w-[120px]`} title={`Transfer to ${targetName}`}>
+                <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 ${isSmall ? "max-w-[120px]" : "max-w-full"}`} title={`Transfer to ${targetName}`}>
                     <ArrowRightLeft size={iconSize} className="shrink-0" />
                     <span className="truncate">To: {targetName}</span>
                 </span>
@@ -418,7 +423,7 @@ const ExpenseTable = ({
             const sourceName = sourceObj?.name || (typeof sourceObj === 'string' ? sourceObj : 'Bank');
             const style = getSourceTagStyle(sourceObj || sourceName, sources);
             return (
-                <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 max-w-[120px]`} title={`Added to ${sourceName}`}>
+                <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 ${isSmall ? "max-w-[120px]" : "max-w-full"}`} title={`Added to ${sourceName}`}>
                     <Wallet size={iconSize} className="shrink-0 text-emerald-500" />
                     <span className="truncate">To: {sourceName}</span>
                 </span>
@@ -429,7 +434,7 @@ const ExpenseTable = ({
             const sourceName = sourceObj?.name || (typeof sourceObj === 'string' ? sourceObj : 'Bank');
             const style = getSourceTagStyle(sourceObj || sourceName, sources);
             return (
-                <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 max-w-[120px]`} title={`Debited from ${sourceName}`}>
+                <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 ${isSmall ? "max-w-[120px]" : "max-w-full"}`} title={`Debited from ${sourceName}`}>
                     <Wallet size={iconSize} className="shrink-0 text-rose-500" />
                     <span className="truncate">From: {sourceName}</span>
                 </span>
@@ -439,7 +444,7 @@ const ExpenseTable = ({
         const catName = catObj?.name || (typeof catObj === 'string' ? catObj : '-');
         const style = getCategoryTagStyle(catObj || catName, categories);
         return (
-            <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 max-w-[120px]`} title={catName}>
+            <span className={`inline-flex items-center gap-1 ${px} rounded-md ${style.bg} ${style.text} border ${style.border} whitespace-nowrap shrink-0 ${isSmall ? "max-w-[120px]" : "max-w-full"}`} title={catName}>
                 <Tag size={iconSize} className="shrink-0" />
                 <span className="truncate">{catName}</span>
             </span>
@@ -1530,7 +1535,7 @@ const ExpenseTable = ({
                     </div>
 
                     {/* 2. Description Header + Dropdown */}
-                    <div className="flex-1 min-w-[150px] flex items-center gap-1.5 relative whitespace-nowrap">
+                    <div className={`${descColClass} flex items-center gap-1.5 relative whitespace-nowrap`}>
                         <span>Description</span>
                         <button
                             type="button"
@@ -1543,7 +1548,7 @@ const ExpenseTable = ({
                     </div>
 
                     {/* 3. From (Account) Header + Dropdown */}
-                    <div className="w-[135px] shrink-0 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <div className={`${fromColClass} flex items-center gap-1.5 relative whitespace-nowrap`}>
                         <span className="text-blue-600 dark:text-blue-400">From</span>
                         <button
                             type="button"
@@ -1556,7 +1561,7 @@ const ExpenseTable = ({
                     </div>
 
                     {/* 4. Category / To Header + Dropdown */}
-                    <div className="w-[145px] shrink-0 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <div className={`${catColClass} flex items-center gap-1.5 relative whitespace-nowrap`}>
                         <span className="text-purple-600 dark:text-purple-400">Category / To</span>
                         <button
                             type="button"
@@ -1569,7 +1574,7 @@ const ExpenseTable = ({
                     </div>
 
                     {/* 5. Sub Category Header + Dropdown */}
-                    <div className="w-[145px] shrink-0 flex items-center gap-1.5 relative whitespace-nowrap">
+                    <div className={`${subCatColClass} flex items-center gap-1.5 relative whitespace-nowrap`}>
                         <span className="text-amber-600 dark:text-amber-400">Sub Category</span>
                         <button
                             type="button"
@@ -1642,10 +1647,10 @@ const ExpenseTable = ({
                                             className="w-full"
                                         />
                                     </div>
-                                    <input placeholder="Desc" value={newData.description} onChange={e => setNewData({ ...newData, description: e.target.value })} className="flex-1 min-w-[150px] input input-sm input-bordered focus:input-primary text-xs" autoFocus />
+                                    <input placeholder="Desc" value={newData.description} onChange={e => setNewData({ ...newData, description: e.target.value })} className={`${descColClass} input input-sm input-bordered focus:input-primary text-xs`} autoFocus />
 
                                     {/* From / Action */}
-                                    <div className="w-[135px] shrink-0">
+                                    <div className={fromColClass}>
                                         <DaisySelect
                                             options={sourceOptions}
                                             value={newData.isAddMoney ? "add_money" : (newData.isManualDebit ? "debit_money" : newData.sourceId)}
@@ -1663,7 +1668,7 @@ const ExpenseTable = ({
                                     </div>
 
                                     {/* Target / Category */}
-                                    <div className="w-[145px] shrink-0">
+                                    <div className={catColClass}>
                                         {newData.isAddMoney ? (
                                             <DaisySelect
                                                 options={targetOptions}
@@ -1712,7 +1717,7 @@ const ExpenseTable = ({
                                     </div>
 
                                     {/* Sub Cat */}
-                                    <div className="w-[145px] shrink-0">
+                                    <div className={subCatColClass}>
                                         <DaisySelect
                                             options={(newData.isAddMoney || newData.isManualDebit || newData.isTransfer) ? [] : getSubCatOptions(newData.categoryId)}
                                             value={newData.subCategoryId}
@@ -1897,10 +1902,10 @@ const ExpenseTable = ({
                                                                         className="w-full"
                                                                     />
                                                                 </div>
-                                                                <input value={editData.description} onChange={e => setEditData({ ...editData, description: e.target.value })} className="flex-1 min-w-[150px] input input-xs input-bordered" />
+                                                                <input value={editData.description} onChange={e => setEditData({ ...editData, description: e.target.value })} className={`${descColClass} input input-xs input-bordered`} />
 
                                                                 {/* From / Action */}
-                                                                <div className="w-[135px] shrink-0">
+                                                                <div className={fromColClass}>
                                                                     <DaisySelect
                                                                         options={sourceOptions}
                                                                         value={editData.isAddMoney ? "add_money" : (editData.isManualDebit ? "debit_money" : editData.sourceId)}
@@ -1941,7 +1946,7 @@ const ExpenseTable = ({
                                                                 </div>
 
                                                                 {/* Target / Category */}
-                                                                <div className="w-[145px] shrink-0">
+                                                                <div className={catColClass}>
                                                                     {editData.isAddMoney ? (
                                                                         <DaisySelect
                                                                             options={targetOptions}
@@ -1994,7 +1999,7 @@ const ExpenseTable = ({
                                                                 </div>
 
                                                                 {/* Sub Cat */}
-                                                                <div className="w-[145px] shrink-0">
+                                                                <div className={subCatColClass}>
                                                                     <DaisySelect
                                                                         options={(editData.isAddMoney || editData.isManualDebit || editData.isTransfer) ? [] : getSubCatOptions(editData.categoryId)}
                                                                         value={editData.subCategoryId}
@@ -2034,19 +2039,19 @@ const ExpenseTable = ({
                                                             // View Mode
                                                             <>
                                                                 <div className="w-[160px] shrink-0 text-base-content/60 font-medium text-xs whitespace-nowrap">{dayjs(t.date).format("ddd, MMM DD, YYYY")}</div>
-                                                                <div className="flex-1 min-w-[150px] truncate">
+                                                                <div className={`${descColClass} truncate`}>
                                                                     <div className="flex items-center gap-1">
                                                                         {t.isReimbursable && <Handshake size={12} className="text-warning shrink-0" title="Reimbursable: Need to collect money" />}
                                                                         <span className="font-bold text-base-content/80 truncate text-xs" title={t.description}>{t.description}</span>
                                                                     </div>
                                                                 </div>
-                                                                <div className="w-[135px] shrink-0 truncate">
+                                                                <div className={`${fromColClass} truncate`}>
                                                                     {renderSourceTag(t)}
                                                                 </div>
-                                                                <div className="w-[145px] shrink-0 truncate">
+                                                                <div className={`${catColClass} truncate`}>
                                                                     {renderCategoryTag(t)}
                                                                 </div>
-                                                                <div className="w-[145px] shrink-0 truncate">
+                                                                <div className={`${subCatColClass} truncate`}>
                                                                     {(() => {
                                                                         const catId = t.categoryId?._id || t.categoryId;
                                                                         const subId = t.subCategoryId?._id || t.subCategoryId;

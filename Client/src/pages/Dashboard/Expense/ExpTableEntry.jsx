@@ -934,6 +934,7 @@ const ExpTableEntry = () => {
             externalIsAddModalOpen={isAddModalOpen}
             externalSetIsAddModalOpen={setIsAddModalOpen}
             onOpenHeatmap={() => setShowHeatmapModal(true)}
+            isFullWidth={isSidebarCollapsed}
           />
         </div>
       </div>
