@@ -351,21 +351,6 @@ const ExpTableEntry = () => {
       ) : (
         <div className="flex flex-col lg:flex-row gap-5 items-start">
 
-        {/* Collapsed Sidebar Expand Button (Desktop only) */}
-        {isSidebarCollapsed && (
-          <div className="hidden lg:flex shrink-0 lg:sticky lg:top-2 z-20">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
-              title="Expand Sidebar"
-            >
-              <PanelLeftOpen size={15} className="text-primary" />
-              <span>Sidebar</span>
-            </button>
-          </div>
-        )}
-
         {/* Sidebar Controls (Left) - Sticky & Scrollable (Hidden scrollbar) */}
         {!isSidebarCollapsed && (
         <div className="hidden lg:block w-72 shrink-0 space-y-3.5 bg-base-200/50 border border-base-content/10 rounded-2xl p-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain scroll-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
@@ -736,7 +721,22 @@ const ExpTableEntry = () => {
         )}
 
         {/* Main Table Area (Right on desktop, Full width on mobile) */}
-        <div className="flex-1 flex flex-col gap-3 lg:gap-6 w-full min-w-0">
+        <div className="flex-1 flex flex-col gap-3 lg:gap-4 w-full min-w-0">
+          {/* Collapsed Sidebar Expand Button (Top of Right Section on Desktop) */}
+          {isSidebarCollapsed && (
+            <div className="hidden lg:flex items-center justify-start">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
+                title="Expand Sidebar"
+              >
+                <PanelLeftOpen size={15} className="text-primary" />
+                <span>Show Sidebar</span>
+              </button>
+            </div>
+          )}
+
           {/* Mobile Financial Overview (< lg) - High Density Financial Summary */}
           <div className="block lg:hidden w-full space-y-2.5 mb-1 px-2.5 sm:px-0 pt-2 sm:pt-0">
             {/* Net Balance Card */}
