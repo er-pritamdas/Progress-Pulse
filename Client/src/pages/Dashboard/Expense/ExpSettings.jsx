@@ -7,10 +7,11 @@ import {
     Plus, Info, Trash2, Wallet, Building2, CreditCard, X, ShieldAlert, Pencil,
     Banknote, Check, Palette, Search, ArrowDown, ArrowUp, ArrowRightLeft, Folder,
     Filter, TrendingUp, TrendingDown, Eye, EyeOff, ChevronRight, History, Layers,
-    Clock, AlertTriangle
+    Clock, AlertTriangle, FileSpreadsheet
 } from 'lucide-react';
 import { message } from 'antd';
 import dayjs from 'dayjs';
+import * as XLSX from 'xlsx';
 import MobileDrawer from '../../../components/Common/MobileDrawer';
 
 function ExpSettings() {
@@ -78,6 +79,8 @@ function ExpSettings() {
     const [historySearchTerm, setHistorySearchTerm] = useState("");
     const [historySortOrder, setHistorySortOrder] = useState(() => localStorage.getItem("expense_sort_order") || "newest");
     const [historyLimitCount, setHistoryLimitCount] = useState("10");
+    const [historyDateFrom, setHistoryDateFrom] = useState("");
+    const [historyDateTo, setHistoryDateTo] = useState("");
     const [historyColFilters, setHistoryColFilters] = useState({
         date: "",
         description: "",
@@ -1258,10 +1261,20 @@ function ExpSettings() {
                     closingBalMap.set(String(t._id || t.id), roundedBal);
                 });
 
-                const hasHistoryColFilters = Boolean(historyColFilters.date || historyColFilters.description || historyColFilters.categoryId);
-                const clearHistoryColFilters = () => setHistoryColFilters({ date: "", description: "", categoryId: "" });
+                const hasHistoryColFilters = Boolean(
+                    historyColFilters.date ||
+                    historyColFilters.description ||
+                    historyColFilters.categoryId ||
+                    historyDateFrom ||
+                    historyDateTo
+                );
+                const clearHistoryColFilters = () => {
+                    setHistoryColFilters({ date: "", description: "", categoryId: "" });
+                    setHistoryDateFrom("");
+                    setHistoryDateTo("");
+                };
 
-                // Filter by search query + column filters
+                // Filter by search query + date range + column filters
                 let filteredList = sourceTxns.filter((t) => {
                     // Top search query
                     if (historySearchTerm.trim()) {
@@ -1281,8 +1294,13 @@ function ExpSettings() {
                         if (!matchesQuery) return false;
                     }
 
+                    // Date From - To range filter
+                    const txDateStr = dayjs(t.date).format("YYYY-MM-DD");
+                    if (historyDateFrom && txDateStr < historyDateFrom) return false;
+                    if (historyDateTo && txDateStr > historyDateTo) return false;
+
                     // Column filters
-                    if (historyColFilters.date && dayjs(t.date).format("YYYY-MM-DD") !== historyColFilters.date) return false;
+                    if (historyColFilters.date && txDateStr !== historyColFilters.date) return false;
                     if (historyColFilters.description && !(t.description || "").toLowerCase().includes(historyColFilters.description.toLowerCase())) return false;
                     if (historyColFilters.categoryId && String(t.categoryId?._id || t.categoryId) !== String(historyColFilters.categoryId)) return false;
 
@@ -1296,6 +1314,9 @@ function ExpSettings() {
                         : compareTransactionsAsc(a, b);
                 });
 
+                // Keep full filtered list for Excel export (independent of display row limit)
+                const allFilteredList = [...filteredList];
+
                 if (historyLimitCount !== "all") {
                     filteredList = filteredList.slice(0, Number(historyLimitCount));
                 }
@@ -1305,6 +1326,65 @@ function ExpSettings() {
                 const mobileFilteredList = mobileHistoryFilterType === "all"
                     ? filteredList
                     : filteredList.filter(t => t.type === mobileHistoryFilterType);
+
+                const mobileExportList = mobileHistoryFilterType === "all"
+                    ? allFilteredList
+                    : allFilteredList.filter(t => t.type === mobileHistoryFilterType);
+
+                const handleExportHistoryExcel = (listToExport = allFilteredList) => {
+                    if (!listToExport || listToExport.length === 0) {
+                        message.warning("No transactions to export for the selected filters.");
+                        return;
+                    }
+
+                    const rows = listToExport.map((t) => {
+                        const isCredit = t.type === 'Credit';
+                        const isTransfer = t.type === 'Transfer';
+                        const catObj = categories.find((c) => String(c._id) === String(t.categoryId?._id || t.categoryId));
+                        const closingBal = closingBalMap.get(String(t._id || t.id)) ?? 0;
+
+                        let details = isCredit ? "Credited" : "Debited";
+                        if (isTransfer) {
+                            const isFromThisBank = String(t.sourceId?._id || t.sourceId) === String(targetSource?._id);
+                            const targetObj = sources.find(s => String(s._id) === String(t.targetSourceId?._id || t.targetSourceId));
+                            const targetName = targetObj?.name || t.targetSourceName || "Bank";
+                            const sourceObj = sources.find(s => String(s._id) === String(t.sourceId?._id || t.sourceId));
+                            const sourceName = sourceObj?.name || t.sourceName || "Bank";
+                            details = isFromThisBank ? `Transfer To ${targetName}` : `Transfer From ${sourceName}`;
+                        } else if (catObj?.name || t.categoryName) {
+                            details = catObj?.name || t.categoryName;
+                        }
+
+                        return {
+                            Date: dayjs(t.date).format("DD MMM YYYY"),
+                            Description: t.description || "",
+                            Type: t.type || "",
+                            "Category / Details": details,
+                            "Amount (₹)": getDelta(t),
+                            "Closing Balance (₹)": closingBal
+                        };
+                    });
+
+                    const worksheet = XLSX.utils.json_to_sheet(rows);
+                    worksheet["!cols"] = [
+                        { wch: 14 },
+                        { wch: 32 },
+                        { wch: 10 },
+                        { wch: 24 },
+                        { wch: 14 },
+                        { wch: 18 }
+                    ];
+
+                    const workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, "Transactions");
+
+                    const safeName = (targetSource?.name || "Source").replace(/[^a-zA-Z0-9_-]+/g, "_");
+                    const dateTag = historyDateFrom || historyDateTo
+                        ? `_${historyDateFrom || "start"}_to_${historyDateTo || "end"}`
+                        : "_All";
+                    XLSX.writeFile(workbook, `${safeName}_History${dateTag}.xlsx`);
+                    message.success(`Exported ${rows.length} transaction${rows.length === 1 ? "" : "s"} to Excel`);
+                };
 
                 return (
                     <>
@@ -1327,7 +1407,16 @@ function ExpSettings() {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-2.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleExportHistoryExcel(allFilteredList)}
+                                        className="btn btn-sm btn-outline btn-success rounded-xl font-bold gap-1.5"
+                                        title={`Export ${allFilteredList.length} filtered transaction(s) to Excel`}
+                                    >
+                                        <FileSpreadsheet size={15} />
+                                        <span>Export Excel</span>
+                                    </button>
                                     <span className="px-3 py-1 rounded-xl text-sm font-extrabold font-mono border bg-primary/10 text-primary border-primary/20">
                                         Current Balance: {hideNumbers ? "••••••••" : `₹${currentBal.toLocaleString()}`}
                                     </span>
@@ -1337,70 +1426,106 @@ function ExpSettings() {
                                 </div>
                             </div>
 
-                            {/* Controls Bar: Search + Sort Order + Limit Selector + Clear Filters */}
-                            <div className="p-4 border-b border-base-200 bg-base-100 flex flex-col sm:flex-row gap-3 items-center justify-between">
-                                <div className="flex items-center gap-2 w-full sm:w-auto">
-                                    <div className="relative w-full sm:w-64">
-                                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40 w-4 h-4" />
-                                        <input
-                                            type="text"
-                                            placeholder="Search transactions..."
-                                            value={historySearchTerm}
-                                            onChange={(e) => setHistorySearchTerm(e.target.value)}
-                                            className="input input-sm select-bordered w-full pl-10 pr-8 bg-base-200/60 text-xs font-medium rounded-xl focus:bg-base-100 transition-colors"
-                                        />
-                                        {historySearchTerm && (
+                            {/* Controls Bar: Search + Date Range + Sort Order + Limit Selector + Clear Filters */}
+                            <div className="p-4 border-b border-base-200 bg-base-100 flex flex-col gap-3">
+                                <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+                                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                                        <div className="relative w-full sm:w-64">
+                                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40 w-4 h-4" />
+                                            <input
+                                                type="text"
+                                                placeholder="Search transactions..."
+                                                value={historySearchTerm}
+                                                onChange={(e) => setHistorySearchTerm(e.target.value)}
+                                                className="input input-sm select-bordered w-full pl-10 pr-8 bg-base-200/60 text-xs font-medium rounded-xl focus:bg-base-100 transition-colors"
+                                            />
+                                            {historySearchTerm && (
+                                                <button
+                                                    onClick={() => setHistorySearchTerm("")}
+                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
+                                                >
+                                                    <X size={14} />
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {hasHistoryColFilters && (
                                             <button
-                                                onClick={() => setHistorySearchTerm("")}
-                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
+                                                onClick={clearHistoryColFilters}
+                                                className="btn btn-xs btn-ghost border border-error/30 text-error hover:bg-error/10 rounded-xl font-bold gap-1 shrink-0"
                                             >
-                                                <X size={14} />
+                                                <X size={12} /> Clear Filters
                                             </button>
                                         )}
                                     </div>
 
-                                    {hasHistoryColFilters && (
-                                        <button
-                                            onClick={clearHistoryColFilters}
-                                            className="btn btn-xs btn-ghost border border-error/30 text-error hover:bg-error/10 rounded-xl font-bold gap-1 shrink-0"
-                                        >
-                                            <X size={12} /> Clear Filters
-                                        </button>
-                                    )}
+                                    <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end text-xs">
+                                        {/* Sort Order Toggle */}
+                                        <div className="join border border-base-300 rounded-xl p-0.5 bg-base-200/40">
+                                            <button
+                                                onClick={() => setHistorySortOrder("newest")}
+                                                className={`join-item btn btn-xs rounded-lg font-bold gap-1 ${historySortOrder === "newest" ? "btn-primary shadow-2xs" : "btn-ghost opacity-70"}`}
+                                                title="Show Newest First"
+                                            >
+                                                <ArrowDown size={12} /> New First
+                                            </button>
+                                            <button
+                                                onClick={() => setHistorySortOrder("oldest")}
+                                                className={`join-item btn btn-xs rounded-lg font-bold gap-1 ${historySortOrder === "oldest" ? "btn-primary shadow-2xs" : "btn-ghost opacity-70"}`}
+                                                title="Show Oldest First"
+                                            >
+                                                <ArrowUp size={12} /> Old First
+                                            </button>
+                                        </div>
+
+                                        {/* Row Limit Selector */}
+                                        <div className="flex items-center gap-1 bg-base-200/40 border border-base-300 p-0.5 rounded-xl">
+                                            <span className="px-2 text-[11px] font-bold opacity-60">Show:</span>
+                                            {["10", "20", "30", "40", "all"].map((val) => (
+                                                <button
+                                                    key={val}
+                                                    onClick={() => setHistoryLimitCount(val)}
+                                                    className={`btn btn-xs rounded-lg font-bold capitalize ${historyLimitCount === val ? "btn-neutral shadow-2xs" : "btn-ghost opacity-70"}`}
+                                                >
+                                                    {val === "all" ? "All" : val}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end text-xs">
-                                    {/* Sort Order Toggle */}
-                                    <div className="join border border-base-300 rounded-xl p-0.5 bg-base-200/40">
-                                        <button
-                                            onClick={() => setHistorySortOrder("newest")}
-                                            className={`join-item btn btn-xs rounded-lg font-bold gap-1 ${historySortOrder === "newest" ? "btn-primary shadow-2xs" : "btn-ghost opacity-70"}`}
-                                            title="Show Newest First"
-                                        >
-                                            <ArrowDown size={12} /> New First
-                                        </button>
-                                        <button
-                                            onClick={() => setHistorySortOrder("oldest")}
-                                            className={`join-item btn btn-xs rounded-lg font-bold gap-1 ${historySortOrder === "oldest" ? "btn-primary shadow-2xs" : "btn-ghost opacity-70"}`}
-                                            title="Show Oldest First"
-                                        >
-                                            <ArrowUp size={12} /> Old First
-                                        </button>
+                                {/* Date From - To Filter Row */}
+                                <div className="flex flex-wrap items-center gap-2 text-xs">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-base-content/50">Date Range:</span>
+                                    <div className="flex items-center gap-1.5 bg-base-200/50 border border-base-300 rounded-xl px-2.5 py-1">
+                                        <span className="text-[11px] font-semibold text-base-content/60">From</span>
+                                        <input
+                                            type="date"
+                                            value={historyDateFrom}
+                                            max={historyDateTo || undefined}
+                                            onChange={(e) => setHistoryDateFrom(e.target.value)}
+                                            className="bg-transparent text-xs font-mono font-semibold focus:outline-none cursor-pointer"
+                                        />
                                     </div>
-
-                                    {/* Row Limit Selector */}
-                                    <div className="flex items-center gap-1 bg-base-200/40 border border-base-300 p-0.5 rounded-xl">
-                                        <span className="px-2 text-[11px] font-bold opacity-60">Show:</span>
-                                        {["10", "20", "30", "40", "all"].map((val) => (
-                                            <button
-                                                key={val}
-                                                onClick={() => setHistoryLimitCount(val)}
-                                                className={`btn btn-xs rounded-lg font-bold capitalize ${historyLimitCount === val ? "btn-neutral shadow-2xs" : "btn-ghost opacity-70"}`}
-                                            >
-                                                {val === "all" ? "All" : val}
-                                            </button>
-                                        ))}
+                                    <div className="flex items-center gap-1.5 bg-base-200/50 border border-base-300 rounded-xl px-2.5 py-1">
+                                        <span className="text-[11px] font-semibold text-base-content/60">To</span>
+                                        <input
+                                            type="date"
+                                            value={historyDateTo}
+                                            min={historyDateFrom || undefined}
+                                            onChange={(e) => setHistoryDateTo(e.target.value)}
+                                            className="bg-transparent text-xs font-mono font-semibold focus:outline-none cursor-pointer"
+                                        />
                                     </div>
+                                    {(historyDateFrom || historyDateTo) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => { setHistoryDateFrom(""); setHistoryDateTo(""); }}
+                                            className="btn btn-xs btn-ghost text-error hover:bg-error/10 rounded-lg gap-1 font-bold"
+                                        >
+                                            <X size={12} /> Clear Dates
+                                        </button>
+                                    )}
                                 </div>
                             </div>
 
@@ -1636,12 +1761,23 @@ function ExpSettings() {
                                             </div>
                                         </div>
 
-                                        <button
-                                            onClick={() => setShowHistoryModal(false)}
-                                            className="btn btn-xs btn-ghost btn-circle shrink-0"
-                                        >
-                                            <X size={16} />
-                                        </button>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleExportHistoryExcel(mobileExportList)}
+                                                className="btn btn-xs btn-outline btn-success rounded-xl font-bold gap-1 px-2"
+                                                title="Export transactions to Excel"
+                                            >
+                                                <FileSpreadsheet size={13} />
+                                                <span>Excel</span>
+                                            </button>
+                                            <button
+                                                onClick={() => setShowHistoryModal(false)}
+                                                className="btn btn-xs btn-ghost btn-circle shrink-0"
+                                            >
+                                                <X size={16} />
+                                            </button>
+                                        </div>
                                     </div>
 
                                     {/* Sticky Quick Balance & Search Bar */}
@@ -1676,6 +1812,40 @@ function ExpSettings() {
                                                 <button
                                                     onClick={() => setHistorySearchTerm("")}
                                                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
+                                                >
+                                                    <X size={13} />
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* Date From - To Filter (Mobile) */}
+                                        <div className="flex items-center gap-1.5">
+                                            <div className="flex-1 flex items-center gap-1 bg-base-200/50 border border-base-300 rounded-xl px-2 py-1.5 min-w-0">
+                                                <span className="text-[10px] font-bold text-base-content/50 shrink-0">From</span>
+                                                <input
+                                                    type="date"
+                                                    value={historyDateFrom}
+                                                    max={historyDateTo || undefined}
+                                                    onChange={(e) => setHistoryDateFrom(e.target.value)}
+                                                    className="bg-transparent text-[11px] font-mono font-semibold focus:outline-none w-full min-w-0"
+                                                />
+                                            </div>
+                                            <div className="flex-1 flex items-center gap-1 bg-base-200/50 border border-base-300 rounded-xl px-2 py-1.5 min-w-0">
+                                                <span className="text-[10px] font-bold text-base-content/50 shrink-0">To</span>
+                                                <input
+                                                    type="date"
+                                                    value={historyDateTo}
+                                                    min={historyDateFrom || undefined}
+                                                    onChange={(e) => setHistoryDateTo(e.target.value)}
+                                                    className="bg-transparent text-[11px] font-mono font-semibold focus:outline-none w-full min-w-0"
+                                                />
+                                            </div>
+                                            {(historyDateFrom || historyDateTo) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setHistoryDateFrom(""); setHistoryDateTo(""); }}
+                                                    className="btn btn-xs btn-ghost btn-circle text-error shrink-0"
+                                                    title="Clear date filter"
                                                 >
                                                     <X size={13} />
                                                 </button>
