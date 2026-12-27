@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import { fetchDashboardData, setMonth } from "../../../services/redux/slice/ExpenseSlice";
 import { useAuth } from "../../../Context/JwtAuthContext";
 import ExpenseTable from "../../../components/Expense/ExpenseTable";
 import BankBalancesModal from "../../../components/Expense/BankBalancesModal";
 import dayjs from "dayjs";
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Eye, EyeOff, Calendar, X, Wallet, Search, Folder, ExternalLink, ArrowUp, ArrowDown, ArrowUpDown, ArrowRightLeft, Sparkles, Filter, ChevronDown, ChevronUp, Building2, CreditCard, Info, Handshake, Users, Plus, Minus, RotateCcw, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Eye, EyeOff, Calendar, X, Wallet, Search, Folder, ExternalLink, ArrowUp, ArrowDown, ArrowUpDown, ArrowRightLeft, Sparkles, Filter, ChevronDown, ChevronUp, Building2, CreditCard, Info, Handshake, Users, Plus, Minus, RotateCcw, PanelLeftClose, PanelLeftOpen, Settings, GripVertical } from "lucide-react";
 import { getSourceTagStyle, getCategoryTagStyle } from "../../../utils/expenseTheme";
 import TransactionInfoModal from "../../../components/Expense/TransactionInfoModal";
 
@@ -94,6 +95,40 @@ const ExpTableEntry = () => {
       return next;
     });
   };
+
+  const DEFAULT_SIDEBAR_ORDER = ["banks", "cards", "debit", "credit", "reimbursable"];
+  const [sidebarSectionOrder, setSidebarSectionOrder] = useState(() => {
+    try {
+      const saved = localStorage.getItem("expense_sidebar_section_order");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((k) => DEFAULT_SIDEBAR_ORDER.includes(k));
+          const missing = DEFAULT_SIDEBAR_ORDER.filter((k) => !valid.includes(k));
+          return [...valid, ...missing];
+        }
+      }
+    } catch (e) {}
+    return DEFAULT_SIDEBAR_ORDER;
+  });
+  const [showSidebarSettingsModal, setShowSidebarSettingsModal] = useState(false);
+  const [draggedSidebarIdx, setDraggedSidebarIdx] = useState(null);
+
+  const saveSidebarOrder = (newOrder) => {
+    setSidebarSectionOrder(newOrder);
+    try {
+      localStorage.setItem("expense_sidebar_section_order", JSON.stringify(newOrder));
+    } catch (e) {}
+  };
+
+  const moveSidebarSection = (index, direction) => {
+    const targetIdx = direction === "up" ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= sidebarSectionOrder.length) return;
+    const updated = [...sidebarSectionOrder];
+    [updated[index], updated[targetIdx]] = [updated[targetIdx], updated[index]];
+    saveSidebarOrder(updated);
+  };
+
   const [showHeatmapModal, setShowHeatmapModal] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(null); // 'debit' | 'credit' | 'reimbursable' | null
   const [showBankBalancesModal, setShowBankBalancesModal] = useState(false);
@@ -355,24 +390,38 @@ const ExpTableEntry = () => {
         {!isSidebarCollapsed && (
         <div className="hidden lg:block w-72 shrink-0 space-y-3.5 bg-base-200/50 border border-base-content/10 rounded-2xl p-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain scroll-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
 
-          {/* Sidebar Top Bar with Hide Button */}
+          {/* Sidebar Top Bar with Settings & Hide Button */}
           <div className="flex items-center justify-between px-2 py-1.5 bg-base-200/80 border border-base-content/10 rounded-xl">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60">
               Overview
             </span>
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="btn btn-xs btn-ghost rounded-lg gap-1 text-[11px] font-bold text-base-content/70 hover:text-primary hover:bg-base-300/50"
-              title="Hide Sidebar"
-            >
-              <PanelLeftClose size={13} />
-              <span>Hide</span>
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowSidebarSettingsModal(true)}
+                className="btn btn-xs btn-ghost btn-square rounded-lg text-base-content/70 hover:text-primary hover:bg-base-300/50"
+                title="Overview Settings & Rearrange Sections"
+              >
+                <Settings size={13} />
+              </button>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="btn btn-xs btn-ghost rounded-lg gap-1 text-[11px] font-bold text-base-content/70 hover:text-primary hover:bg-base-300/50"
+                title="Hide Overview"
+              >
+                <PanelLeftClose size={13} />
+                <span>Hide</span>
+              </button>
+            </div>
           </div>
 
-          {/* Bank Balances Card - Clickable to open Popup */}
+          {sidebarSectionOrder.map((sectionKey) => {
+            if (sectionKey === "banks") {
+              return (
+          /* Bank Balances Card - Clickable to open Popup */
           <div
+            key="banks"
             onClick={() => {
               setBankModalTypeFilter("Bank");
               setShowBankBalancesModal(true);
@@ -485,10 +534,13 @@ const ExpTableEntry = () => {
               )}
             </div>
           </div>
+              );
+            }
 
-          {/* Credit Cards Card - Dedicated Card for Credit Cards */}
-          {cardSources.length > 0 && (
+            if (sectionKey === "cards") {
+              return cardSources.length > 0 ? (
             <div
+              key="cards"
               onClick={() => {
                 setBankModalTypeFilter("Card");
                 setShowBankBalancesModal(true);
@@ -595,10 +647,14 @@ const ExpTableEntry = () => {
                 </div>
               </div>
             </div>
-          )}
+              ) : null;
+            }
 
-          {/* Debited Card */}
+            if (sectionKey === "debit") {
+              return (
+          /* Debited Card */
           <div
+            key="debit"
             onClick={() => setShowTransactionModal("debit")}
             className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-error/40"
           >
@@ -635,9 +691,14 @@ const ExpTableEntry = () => {
               </div>
             </div>
           </div>
+              );
+            }
 
-          {/* Credited Card */}
+            if (sectionKey === "credit") {
+              return (
+          /* Credited Card */
           <div
+            key="credit"
             onClick={() => setShowTransactionModal("credit")}
             className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-success/40"
           >
@@ -674,9 +735,14 @@ const ExpTableEntry = () => {
               </div>
             </div>
           </div>
+              );
+            }
 
-          {/* Total Reimbursable Card */}
+            if (sectionKey === "reimbursable") {
+              return (
+          /* Total Reimbursable Card */
           <div
+            key="reimbursable"
             onClick={() => setShowTransactionModal("reimbursable")}
             className="card bg-base-200/80 shadow-sm overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-all border border-base-content/10 hover:border-warning/40"
           >
@@ -716,24 +782,40 @@ const ExpTableEntry = () => {
               </div>
             </div>
           </div>
+              );
+            }
+
+            return null;
+          })}
 
         </div>
         )}
 
         {/* Main Table Area (Right on desktop, Full width on mobile) */}
         <div className="flex-1 flex flex-col gap-3 lg:gap-4 w-full min-w-0">
-          {/* Collapsed Sidebar Expand Button (Top of Right Section on Desktop) */}
+          {/* Desktop Top Controls Bar above Table (Show Overview + Settings) */}
           {isSidebarCollapsed && (
-            <div className="hidden lg:flex items-center justify-start">
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
-                title="Expand Sidebar"
-              >
-                <PanelLeftOpen size={15} className="text-primary" />
-                <span>Show Sidebar</span>
-              </button>
+            <div className="hidden lg:flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
+                  title="Show Overview Sidebar"
+                >
+                  <PanelLeftOpen size={15} className="text-primary" />
+                  <span>Show Overview</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSidebarSettingsModal(true)}
+                  className="btn btn-sm bg-base-200/80 hover:bg-base-200 border border-base-content/10 hover:border-primary/40 rounded-xl gap-1.5 shadow-sm text-xs font-bold text-base-content/80 hover:text-primary transition-all"
+                  title="Overview Settings & Rearrange Sections"
+                >
+                  <Settings size={14} />
+                  <span>Settings</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -890,6 +972,147 @@ const ExpTableEntry = () => {
         onClose={() => setShowBankBalancesModal(false)}
         initialTypeFilter={bankModalTypeFilter}
       />
+
+      {/* Overview Sidebar Settings & Rearrange Modal */}
+      {showSidebarSettingsModal && (
+        <div
+          className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setShowSidebarSettingsModal(false)}
+        >
+          <div
+            className="bg-base-100 rounded-3xl shadow-2xl w-full max-w-md border border-base-content/10 overflow-hidden animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-base-content/10 bg-base-200/60 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-primary/15 text-primary">
+                  <Settings size={18} />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-base-content">Overview Settings</h3>
+                  <p className="text-[11px] text-base-content/60">Rearrange sidebar sections or open Source Settings</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSidebarSettingsModal(false)}
+                className="btn btn-xs btn-ghost btn-circle"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60">
+                  Drag or use arrows to reorder
+                </span>
+                <button
+                  type="button"
+                  onClick={() => saveSidebarOrder(DEFAULT_SIDEBAR_ORDER)}
+                  className="btn btn-xs btn-ghost text-primary hover:bg-primary/10 rounded-lg gap-1 font-bold"
+                >
+                  <RotateCcw size={12} />
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {sidebarSectionOrder.map((key, idx) => {
+                  const metaMap = {
+                    banks: { label: "Bank Balances", icon: <Building2 size={15} className="text-primary" />, hidden: false },
+                    cards: { label: "Credit Cards", icon: <CreditCard size={15} className="text-error" />, hidden: cardSources.length === 0 },
+                    debit: { label: "Total Debited", icon: <TrendingDown size={15} className="text-error" />, hidden: false },
+                    credit: { label: "Total Credited", icon: <TrendingUp size={15} className="text-success" />, hidden: false },
+                    reimbursable: { label: "Total Reimbursable", icon: <Handshake size={15} className="text-warning" />, hidden: false },
+                  };
+                  const meta = metaMap[key] || { label: key, icon: null, hidden: false };
+
+                  return (
+                    <div
+                      key={key}
+                      draggable={true}
+                      onDragStart={() => setDraggedSidebarIdx(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (draggedSidebarIdx === null || draggedSidebarIdx === idx) return;
+                        const updated = [...sidebarSectionOrder];
+                        const [removed] = updated.splice(draggedSidebarIdx, 1);
+                        updated.splice(idx, 0, removed);
+                        setDraggedSidebarIdx(null);
+                        saveSidebarOrder(updated);
+                      }}
+                      onDragEnd={() => setDraggedSidebarIdx(null)}
+                      className={`flex items-center justify-between p-2.5 rounded-2xl border transition-all cursor-move select-none ${
+                        draggedSidebarIdx === idx
+                          ? "opacity-40 scale-[0.98] border-dashed border-primary bg-primary/5"
+                          : "bg-base-200/70 border-base-content/10 hover:border-primary/30"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <GripVertical size={15} className="text-base-content/35 shrink-0" />
+                        <div className="w-7 h-7 rounded-xl bg-base-100 border border-base-content/10 flex items-center justify-center shrink-0">
+                          {meta.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-base-content block truncate">
+                            {meta.label}
+                          </span>
+                          {meta.hidden && (
+                            <span className="text-[10px] text-base-content/50 italic">No credit cards added</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveSidebarSection(idx, "up")}
+                          className="btn btn-xs btn-ghost btn-square rounded-lg disabled:opacity-25"
+                          title="Move Up"
+                        >
+                          <ArrowUp size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === sidebarSectionOrder.length - 1}
+                          onClick={() => moveSidebarSection(idx, "down")}
+                          className="btn btn-xs btn-ghost btn-square rounded-lg disabled:opacity-25"
+                          title="Move Down"
+                        >
+                          <ArrowDown size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-base-content/10 bg-base-200/40 flex items-center justify-between gap-2">
+              <Link
+                to="/dashboard/expense/settings"
+                onClick={() => setShowSidebarSettingsModal(false)}
+                className="btn btn-sm btn-ghost border border-base-content/10 rounded-xl font-bold gap-1.5 text-xs"
+              >
+                <ExternalLink size={13} className="text-primary" />
+                <span>Expense Sources Settings</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowSidebarSettingsModal(false)}
+                className="btn btn-sm btn-primary rounded-xl font-bold px-5"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
