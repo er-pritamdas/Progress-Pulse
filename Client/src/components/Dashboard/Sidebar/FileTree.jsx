@@ -2,6 +2,7 @@
 import React from 'react';
 import { Link, useLocation } from "react-router-dom";
 import { Tooltip } from '@mui/material';
+import { Building2 } from 'lucide-react';
 
 import AlarmClockCheck from '../../../utils/Icons/AlarmClockCheck';
 import CreditCard from '../../../utils/Icons/CreditCard';
@@ -181,7 +182,7 @@ function FileTree({ open, setOpen }) {
                                         onClick={handleLinkClick}
                                         className={getLinkClass("/dashboard/expense/settings")}
                                     >
-                                        <Settings />
+                                        <Building2 className="h-5 w-5" />
                                         {open && <span className="ml-2">Sources</span>}
                                     </Link>
                                 </Tooltip>
