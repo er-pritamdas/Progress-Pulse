@@ -3,14 +3,6 @@ import Reminder from "../models/User-models/reminder.model.js";
 import RegisteredUsers from "../models/User-models/registeredUser.model.js";
 import logger from "./Logging.js";
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
-
 const TRACKER_LABELS = {
   health: { name: "Health Tracker", color: "#3b82f6" },
   expense: { name: "Expense Tracker", color: "#ef4444" },
@@ -50,6 +42,17 @@ export const sendReminderEmail = async (user, reminder, isTest = false) => {
   if (!user?.email) {
     throw new Error("User email not found");
   }
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    throw new Error("Email credentials (EMAIL_USER / EMAIL_PASS) are not configured on the server");
+  }
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
 
   const meta = TRACKER_LABELS[reminder.tracker] || TRACKER_LABELS.health;
   const subjectPrefix = isTest ? "[Test] " : "";
