@@ -38,7 +38,9 @@ import {
   Utensils,
   FileSpreadsheet,
   Send,
-  BookOpen
+  BookOpen,
+  Plus,
+  Pencil
 } from "lucide-react";
 import { TitleChanger } from "../../../utils/TitleChanger";
 import axiosInstance from "../../../Context/AxiosInstance";
@@ -324,6 +326,100 @@ function UserSettings() {
     confirmPassword: "",
   });
   const [showPassword, setShowPassword] = useState(false);
+
+  // Scheduled Reminders State (Health, Expense, Investment)
+  const [reminders, setReminders] = useState(() => {
+    try {
+      const saved = localStorage.getItem("pulse_scheduled_reminders");
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
+  const [editingReminderId, setEditingReminderId] = useState(null);
+  const [reminderForm, setReminderForm] = useState({
+    tracker: "health", // "health" | "expense" | "investment"
+    title: "",
+    frequency: "Daily", // "Daily" | "Weekly" | "Monthly" | "One-Time"
+    time: "09:00",
+    dayOfWeek: "Monday",
+    dayOfMonth: "1",
+    date: "",
+    notes: "",
+  });
+
+  const persistReminders = (list) => {
+    setReminders(list);
+    try {
+      localStorage.setItem("pulse_scheduled_reminders", JSON.stringify(list));
+    } catch (e) {}
+  };
+
+  const openAddReminderModal = (defaultTracker = "health") => {
+    setEditingReminderId(null);
+    setReminderForm({
+      tracker: defaultTracker,
+      title: "",
+      frequency: "Daily",
+      time: "09:00",
+      dayOfWeek: "Monday",
+      dayOfMonth: "1",
+      date: new Date().toISOString().slice(0, 10),
+      notes: "",
+    });
+    setIsReminderModalOpen(true);
+  };
+
+  const openEditReminderModal = (item) => {
+    setEditingReminderId(item.id);
+    setReminderForm({
+      tracker: item.tracker || "health",
+      title: item.title || "",
+      frequency: item.frequency || "Daily",
+      time: item.time || "09:00",
+      dayOfWeek: item.dayOfWeek || "Monday",
+      dayOfMonth: item.dayOfMonth || "1",
+      date: item.date || new Date().toISOString().slice(0, 10),
+      notes: item.notes || "",
+    });
+    setIsReminderModalOpen(true);
+  };
+
+  const handleSaveReminder = (e) => {
+    e.preventDefault();
+    if (!reminderForm.title.trim()) return;
+
+    if (editingReminderId) {
+      const updated = reminders.map((r) =>
+        r.id === editingReminderId
+          ? { ...r, ...reminderForm, title: reminderForm.title.trim(), notes: reminderForm.notes.trim() }
+          : r
+      );
+      persistReminders(updated);
+    } else {
+      const newItem = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        ...reminderForm,
+        title: reminderForm.title.trim(),
+        notes: reminderForm.notes.trim(),
+        enabled: true,
+        createdAt: new Date().toISOString(),
+      };
+      persistReminders([newItem, ...reminders]);
+    }
+    setIsReminderModalOpen(false);
+  };
+
+  const handleToggleReminder = (id) => {
+    persistReminders(
+      reminders.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
+    );
+  };
+
+  const handleDeleteReminder = (id) => {
+    persistReminders(reminders.filter((r) => r.id !== id));
+  };
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -2096,72 +2192,430 @@ function UserSettings() {
               </div>
             </div>
 
-            {/* Right Card: Scheduled Reminders Preview & Engine Status */}
+            {/* Right Card: Scheduled Reminders Table & Add Modal Trigger */}
             <div className="card bg-base-200 border border-base-300 shadow-sm rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between gap-2 mb-1">
                   <h4 className="text-sm sm:text-base font-black text-base-content flex items-center gap-2">
                     <Clock size={16} className="text-primary sm:w-4.5 sm:h-4.5" />
-                    Scheduled Reminders Queue
+                    Scheduled Reminders
                   </h4>
-                  <span className="badge badge-xs badge-outline font-mono">Live Preview</span>
+                  <button
+                    type="button"
+                    onClick={() => openAddReminderModal("health")}
+                    className="btn btn-primary btn-xs sm:btn-sm rounded-xl font-bold gap-1 shadow-xs"
+                  >
+                    <Plus size={14} />
+                    <span>Add Reminder</span>
+                  </button>
                 </div>
                 <p className="text-[11px] sm:text-xs text-base-content/70 mb-3.5 sm:mb-4">
-                  Upcoming reminders generated from your habits, budgets, and bills.
+                  Manage custom schedules across Health, Expense, and Investment trackers.
                 </p>
 
-                <div className="space-y-2.5 sm:space-y-3">
-                  <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-base-100/70 border border-base-300 flex items-start gap-2.5 sm:gap-3">
-                    <div className="w-2.5 h-2.5 rounded-full bg-primary mt-1 shrink-0 animate-pulse"></div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-base-content truncate">Daily Habit Check-in</p>
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-primary shrink-0">08:00 PM Today</span>
-                      </div>
-                      <p className="text-[10px] sm:text-[11px] text-base-content/60 mt-0.5 leading-tight">
-                        Log your daily progress for Reading and Workout habits.
-                      </p>
+                {reminders.length === 0 ? (
+                  <div className="rounded-2xl border border-base-300 bg-base-100/70 overflow-hidden">
+                    {/* Empty Table Header */}
+                    <div className="hidden sm:grid grid-cols-12 gap-2 px-4 py-2.5 bg-base-200/70 border-b border-base-300 text-[10px] font-extrabold uppercase tracking-wider text-base-content/55">
+                      <div className="col-span-3">Tracker</div>
+                      <div className="col-span-4">Reminder</div>
+                      <div className="col-span-3">Schedule</div>
+                      <div className="col-span-2 text-right">Actions</div>
                     </div>
-                  </div>
 
-                  <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-base-100/70 border border-base-300 flex items-start gap-2.5 sm:gap-3">
-                    <div className="w-2.5 h-2.5 rounded-full bg-warning mt-1 shrink-0"></div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-base-content truncate">Monthly Expense Review</p>
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-warning shrink-0">In 2 Days</span>
+                    {/* Motivational Empty State */}
+                    <div className="p-6 sm:p-8 text-center space-y-3">
+                      <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mx-auto">
+                        <Bell size={22} />
                       </div>
-                      <p className="text-[10px] sm:text-[11px] text-base-content/60 mt-0.5 leading-tight">
-                        Compare your monthly spendings with set financial budgets.
-                      </p>
+                      <div className="space-y-1 max-w-sm mx-auto">
+                        <h5 className="text-sm font-extrabold text-base-content">
+                          No Reminders Scheduled Yet
+                        </h5>
+                        <p className="text-xs italic text-base-content/65 leading-relaxed">
+                          &ldquo;Small daily nudges build unstoppable lifelong momentum.&rdquo;
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openAddReminderModal("health")}
+                        className="btn btn-primary btn-sm rounded-xl font-bold gap-1.5 shadow-sm"
+                      >
+                        <Plus size={15} />
+                        <span>Add Your First Reminder</span>
+                      </button>
                     </div>
                   </div>
+                ) : (
+                  <div className="rounded-2xl border border-base-300 bg-base-100/70 overflow-hidden">
+                    {/* Desktop Table */}
+                    <div className="hidden sm:block overflow-x-auto max-h-[300px] overflow-y-auto">
+                      <table className="table table-xs w-full">
+                        <thead className="sticky top-0 bg-base-200/90 text-[10px] uppercase tracking-wider text-base-content/60">
+                          <tr>
+                            <th>Tracker</th>
+                            <th>Reminder</th>
+                            <th>Schedule</th>
+                            <th className="text-center">Active</th>
+                            <th className="text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-base-200">
+                          {reminders.map((rem) => {
+                            const trackerMeta =
+                              rem.tracker === "expense"
+                                ? { label: "Expense", badge: "bg-error/10 text-error border-error/20", icon: <Wallet size={11} /> }
+                                : rem.tracker === "investment"
+                                ? { label: "Investment", badge: "bg-success/10 text-success border-success/20", icon: <TrendingUp size={11} /> }
+                                : { label: "Health", badge: "bg-primary/10 text-primary border-primary/20", icon: <Activity size={11} /> };
 
-                  <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-base-100/70 border border-base-300 flex items-start gap-2.5 sm:gap-3">
-                    <div className="w-2.5 h-2.5 rounded-full bg-success mt-1 shrink-0"></div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-base-content truncate">Emergency Fund Contribution</p>
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold text-success shrink-0">1st of month</span>
-                      </div>
-                      <p className="text-[10px] sm:text-[11px] text-base-content/60 mt-0.5 leading-tight">
-                        Scheduled monthly transfer for savings target.
-                      </p>
+                            const scheduleDetail =
+                              rem.frequency === "Weekly"
+                                ? `Weekly (${rem.dayOfWeek}) • ${rem.time}`
+                                : rem.frequency === "Monthly"
+                                ? `Monthly (Day ${rem.dayOfMonth}) • ${rem.time}`
+                                : rem.frequency === "One-Time"
+                                ? `${rem.date || "Once"} • ${rem.time}`
+                                : `Daily • ${rem.time}`;
+
+                            return (
+                              <tr key={rem.id} className={!rem.enabled ? "opacity-55" : ""}>
+                                <td>
+                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${trackerMeta.badge}`}>
+                                    {trackerMeta.icon}
+                                    <span>{trackerMeta.label}</span>
+                                  </span>
+                                </td>
+                                <td>
+                                  <p className="text-xs font-bold text-base-content truncate max-w-[160px]" title={rem.title}>
+                                    {rem.title}
+                                  </p>
+                                  {rem.notes && (
+                                    <p className="text-[10px] text-base-content/55 truncate max-w-[160px]" title={rem.notes}>
+                                      {rem.notes}
+                                    </p>
+                                  )}
+                                </td>
+                                <td className="text-[11px] font-mono font-semibold text-base-content/75 whitespace-nowrap">
+                                  {scheduleDetail}
+                                </td>
+                                <td className="text-center">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(rem.enabled)}
+                                    onChange={() => handleToggleReminder(rem.id)}
+                                    className="toggle toggle-primary toggle-xs"
+                                  />
+                                </td>
+                                <td className="text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditReminderModal(rem)}
+                                    className="btn btn-ghost btn-xs btn-circle text-primary hover:bg-primary/10"
+                                    title="Edit Reminder"
+                                  >
+                                    <Pencil size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteReminder(rem.id)}
+                                    className="btn btn-ghost btn-xs btn-circle text-error hover:bg-error/10"
+                                    title="Delete Reminder"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Mobile Cards */}
+                    <div className="sm:hidden divide-y divide-base-200 max-h-[320px] overflow-y-auto">
+                      {reminders.map((rem) => {
+                        const trackerMeta =
+                          rem.tracker === "expense"
+                            ? { label: "Expense", badge: "bg-error/10 text-error border-error/20", icon: <Wallet size={11} /> }
+                            : rem.tracker === "investment"
+                            ? { label: "Investment", badge: "bg-success/10 text-success border-success/20", icon: <TrendingUp size={11} /> }
+                            : { label: "Health", badge: "bg-primary/10 text-primary border-primary/20", icon: <Activity size={11} /> };
+
+                        const scheduleDetail =
+                          rem.frequency === "Weekly"
+                            ? `Weekly (${rem.dayOfWeek}) • ${rem.time}`
+                            : rem.frequency === "Monthly"
+                            ? `Monthly (Day ${rem.dayOfMonth}) • ${rem.time}`
+                            : rem.frequency === "One-Time"
+                            ? `${rem.date || "Once"} • ${rem.time}`
+                            : `Daily • ${rem.time}`;
+
+                        return (
+                          <div key={rem.id} className={`p-3 space-y-1.5 ${!rem.enabled ? "opacity-55" : ""}`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${trackerMeta.badge}`}>
+                                {trackerMeta.icon}
+                                <span>{trackerMeta.label}</span>
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(rem.enabled)}
+                                  onChange={() => handleToggleReminder(rem.id)}
+                                  className="toggle toggle-primary toggle-xs"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => openEditReminderModal(rem)}
+                                  className="btn btn-ghost btn-xs btn-circle text-primary"
+                                >
+                                  <Pencil size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteReminder(rem.id)}
+                                  className="btn btn-ghost btn-xs btn-circle text-error"
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </div>
+                            </div>
+                            <p className="text-xs font-bold text-base-content">{rem.title}</p>
+                            <p className="text-[10.5px] font-mono text-base-content/65">{scheduleDetail}</p>
+                            {rem.notes && <p className="text-[10.5px] text-base-content/55">{rem.notes}</p>}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="mt-4 sm:mt-5 p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-primary/10 border border-primary/20 flex items-center gap-2.5 sm:gap-3">
                 <ShieldCheck size={18} className="text-primary shrink-0 sm:w-5 sm:h-5" />
                 <p className="text-[11px] sm:text-xs text-base-content/80 leading-relaxed">
-                  <strong className="text-base-content">Reminder Engine Ready:</strong> As you configure custom alerts and milestones in each tracker module, live notifications will trigger here automatically.
+                  <strong className="text-base-content">Reminder Engine Ready:</strong> Schedule custom reminders for Health, Expense, and Investment trackers to stay consistent.
                 </p>
               </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* Schedule Reminder Modal (Health, Expense, Investment) */}
+      {isReminderModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100000] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+            onClick={() => setIsReminderModalOpen(false)}
+          >
+            <div
+              className="bg-base-100 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg border border-base-content/10 overflow-hidden animate-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="p-4 sm:p-5 border-b border-base-content/10 bg-base-200/60 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-primary/15 text-primary">
+                    <Bell size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-base text-base-content">
+                      {editingReminderId ? "Edit Reminder" : "Schedule New Reminder"}
+                    </h3>
+                    <p className="text-[11px] text-base-content/60">
+                      Set alerts for Health, Expense, or Investment trackers
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsReminderModalOpen(false)}
+                  className="btn btn-xs btn-ghost btn-circle"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <form onSubmit={handleSaveReminder} className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+                {/* Tracker Selector */}
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                    Select Tracker
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: "health", label: "Health", sub: "Habits & Diet", icon: <Activity size={16} />, active: "bg-primary/15 text-primary border-primary/40" },
+                      { id: "expense", label: "Expense", sub: "Bills & Budget", icon: <Wallet size={16} />, active: "bg-error/15 text-error border-error/40" },
+                      { id: "investment", label: "Investment", sub: "SIPs & Goals", icon: <TrendingUp size={16} />, active: "bg-success/15 text-success border-success/40" },
+                    ].map((tr) => (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => setReminderForm((prev) => ({ ...prev, tracker: tr.id }))}
+                        className={`p-2.5 rounded-2xl border text-center flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                          reminderForm.tracker === tr.id
+                            ? `${tr.active} font-black shadow-2xs`
+                            : "bg-base-200/60 border-base-content/10 text-base-content/70 hover:border-primary/30"
+                        }`}
+                      >
+                        {tr.icon}
+                        <span className="text-xs font-bold">{tr.label}</span>
+                        <span className="text-[9.5px] opacity-70">{tr.sub}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Title + Quick Presets */}
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                    Reminder Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={reminderForm.title}
+                    onChange={(e) => setReminderForm((prev) => ({ ...prev, title: e.target.value }))}
+                    placeholder="e.g. Log daily habits, Pay credit card bill..."
+                    className="input input-bordered input-sm w-full rounded-xl text-xs font-semibold h-10"
+                  />
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {(reminderForm.tracker === "health"
+                      ? ["Daily Habit Check-in", "Log Meals & Calories", "Evening Workout"]
+                      : reminderForm.tracker === "expense"
+                      ? ["Log Daily Expenses", "Pay Credit Card Bill", "Monthly Budget Review"]
+                      : ["Monthly SIP Check", "Review Stock Portfolio", "Check FD / RD Maturity"]
+                    ).map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setReminderForm((prev) => ({ ...prev, title: preset }))}
+                        className="btn btn-xs btn-ghost bg-base-200/70 hover:bg-primary/10 hover:text-primary border border-base-content/10 rounded-lg text-[10.5px] font-semibold h-6 min-h-0 px-2"
+                      >
+                        + {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Frequency & Time */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                      Frequency
+                    </label>
+                    <select
+                      value={reminderForm.frequency}
+                      onChange={(e) => setReminderForm((prev) => ({ ...prev, frequency: e.target.value }))}
+                      className="select select-bordered select-sm w-full rounded-xl text-xs font-semibold h-10"
+                    >
+                      <option value="Daily">Daily</option>
+                      <option value="Weekly">Weekly</option>
+                      <option value="Monthly">Monthly</option>
+                      <option value="One-Time">One-Time</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                      Time
+                    </label>
+                    <input
+                      type="time"
+                      value={reminderForm.time}
+                      onChange={(e) => setReminderForm((prev) => ({ ...prev, time: e.target.value }))}
+                      className="input input-bordered input-sm w-full rounded-xl text-xs font-mono font-semibold h-10"
+                    />
+                  </div>
+                </div>
+
+                {/* Conditional Day / Date */}
+                {reminderForm.frequency === "Weekly" && (
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                      Day of Week
+                    </label>
+                    <select
+                      value={reminderForm.dayOfWeek}
+                      onChange={(e) => setReminderForm((prev) => ({ ...prev, dayOfWeek: e.target.value }))}
+                      className="select select-bordered select-sm w-full rounded-xl text-xs font-semibold h-10"
+                    >
+                      {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {reminderForm.frequency === "Monthly" && (
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                      Day of Month
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="31"
+                      value={reminderForm.dayOfMonth}
+                      onChange={(e) => setReminderForm((prev) => ({ ...prev, dayOfMonth: e.target.value }))}
+                      className="input input-bordered input-sm w-full rounded-xl text-xs font-mono font-semibold h-10"
+                    />
+                  </div>
+                )}
+
+                {reminderForm.frequency === "One-Time" && (
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                      Date
+                    </label>
+                    <input
+                      type="date"
+                      value={reminderForm.date}
+                      onChange={(e) => setReminderForm((prev) => ({ ...prev, date: e.target.value }))}
+                      className="input input-bordered input-sm w-full rounded-xl text-xs font-mono font-semibold h-10"
+                    />
+                  </div>
+                )}
+
+                {/* Notes */}
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/60 block">
+                    Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reminderForm.notes}
+                    onChange={(e) => setReminderForm((prev) => ({ ...prev, notes: e.target.value }))}
+                    placeholder="Optional details or link..."
+                    className="input input-bordered input-sm w-full rounded-xl text-xs h-10"
+                  />
+                </div>
+
+                {/* Footer */}
+                <div className="pt-2 border-t border-base-content/10 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsReminderModalOpen(false)}
+                    className="btn btn-sm btn-ghost rounded-xl font-bold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-sm btn-primary rounded-xl font-bold px-5 gap-1.5"
+                  >
+                    <Save size={14} />
+                    <span>{editingReminderId ? "Update Reminder" : "Save Reminder"}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* TAB 5: Exports */}
       {activeTab === "exports" && (
