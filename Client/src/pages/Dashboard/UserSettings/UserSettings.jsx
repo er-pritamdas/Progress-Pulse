@@ -2156,8 +2156,8 @@ function UserSettings() {
                     <h3 className="text-lg sm:text-xl font-black text-base-content">
                       Reminders
                     </h3>
-                    <span className="badge badge-primary badge-soft text-[10px] sm:text-xs font-bold">
-                      Upcoming Automation
+                    <span className="badge badge-success badge-soft text-[10px] sm:text-xs font-bold">
+                      Automated Email Alerts
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-base-content/70 mt-1 max-w-2xl leading-relaxed">
