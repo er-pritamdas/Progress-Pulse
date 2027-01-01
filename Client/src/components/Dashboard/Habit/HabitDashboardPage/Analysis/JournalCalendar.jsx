@@ -18,6 +18,7 @@ import {
     XCircle, 
     Loader2 
 } from 'lucide-react';
+import { getSelfCareOptionsForEntry, parseSelfCareValue } from "../../../../../utils/selfCareUtils";
 import axiosInstance from '../../../../../Context/AxiosInstance';
 
 const JournalCalendar = ({ habitData = [], moodList = [], year = dayjs().year() }) => {
@@ -378,25 +379,29 @@ const JournalCalendar = ({ habitData = [], moodList = [], year = dayjs().year() 
                                             <Heart size={14} className="text-pink-500" /> Self Care Acts
                                         </span>
                                         <div className="flex flex-wrap gap-1.5 mt-1">
-                                            {settingsSelfCare.map((act, idx) => {
-                                                const isCompleted = selectedEntry.selfcare && selectedEntry.selfcare[idx] === act[0].toUpperCase();
-                                                return (
-                                                    <span 
-                                                        key={act}
-                                                        className={`badge badge-sm ${
-                                                            isCompleted 
-                                                                ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 gap-1 text-[11px] font-bold' 
-                                                                : 'badge-ghost opacity-40 text-[11px]'
-                                                        }`}
-                                                    >
-                                                        {isCompleted ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-                                                        {act}
-                                                    </span>
-                                                );
-                                            })}
-                                            {(!settingsSelfCare || settingsSelfCare.length === 0) && (
-                                                <span className="text-xs opacity-50 italic">No self care acts defined.</span>
-                                            )}
+                                            {(() => {
+                                                const loggedActs = parseSelfCareValue(selectedEntry.selfcare, settingsSelfCare);
+                                                const displayActs = getSelfCareOptionsForEntry(selectedEntry.selfcare, settingsSelfCare);
+                                                if (displayActs.length === 0) {
+                                                    return <span className="text-xs opacity-50 italic">No self care acts defined.</span>;
+                                                }
+                                                return displayActs.map((act) => {
+                                                    const isCompleted = loggedActs.includes(act);
+                                                    return (
+                                                        <span
+                                                            key={act}
+                                                            className={`badge badge-sm ${
+                                                                isCompleted
+                                                                    ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 gap-1 text-[11px] font-bold'
+                                                                    : 'badge-ghost opacity-40 text-[11px]'
+                                                            }`}
+                                                        >
+                                                            {isCompleted ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                                                            {act}
+                                                        </span>
+                                                    );
+                                                });
+                                            })()}
                                         </div>
                                     </div>
                                 </div>

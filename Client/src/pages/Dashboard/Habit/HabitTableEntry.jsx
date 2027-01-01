@@ -16,6 +16,12 @@ import SuccessAlert from "../../../utils/Alerts/SuccessAlert";
 import axiosInstance from "../../../Context/AxiosInstance";
 import Refresh from "../../../utils/Icons/Refresh";
 import { TitleChanger } from "../../../utils/TitleChanger";
+import {
+  parseSelfCareValue,
+  formatSelfCareValue,
+  getSelfCareOptionsForEntry,
+  getAllSelfCareActivities,
+} from "../../../utils/selfCareUtils";
 import { useSelector, useDispatch } from "react-redux";
 import { setHabitFilters, resetHabitFilters, fetchHabitSettings } from "../../../services/redux/slice/habitSlice";
 import {
@@ -256,9 +262,7 @@ function HabitTableEntry() {
     const filled = fields.filter((key) => {
       const value = item[key];
       if (key === "selfcare") {
-        const requiredLength = settings?.selfcare ? settings.selfcare.length : 0;
-        const emptySelfcare = "_".repeat(requiredLength);
-        return value && value !== emptySelfcare;
+        return parseSelfCareValue(value, settings?.selfcare || []).length > 0;
       }
       return value && value.toString().trim() !== "0";
     });
@@ -287,9 +291,7 @@ function HabitTableEntry() {
     const filled = fields.filter((key) => {
       const value = item[key];
       if (key === "selfcare") {
-        const requiredLength = settings?.selfcare ? settings.selfcare.length : 0;
-        const emptySelfcare = "_".repeat(requiredLength);
-        return value && value !== emptySelfcare;
+        return parseSelfCareValue(value, settings?.selfcare || []).length > 0;
       }
       return value && value.toString().trim() !== "0";
     });
@@ -316,17 +318,8 @@ function HabitTableEntry() {
     if (colKey === "selfcare") {
       const selectedSelfCare = columnFilters.selfcare || [];
       if (selectedSelfCare.length === 0) return true;
-      const rawSelfCare = String(item.selfcare || "");
-      const allConfiguredHabits = settings.selfcare || [];
-
-      return selectedSelfCare.every((habit) => {
-        const index = allConfiguredHabits.indexOf(habit);
-        if (index !== -1) {
-          const expectedChar = habit[0].toUpperCase();
-          return rawSelfCare[index] === expectedChar;
-        }
-        return rawSelfCare.toUpperCase().includes(habit[0].toUpperCase());
-      });
+      const loggedActs = parseSelfCareValue(item.selfcare, settings.selfcare || []);
+      return selectedSelfCare.every((habit) => loggedActs.includes(habit));
     }
 
     if (colKey === "mood") {
@@ -1721,7 +1714,7 @@ function HabitTableEntry() {
               {renderColumnHeader("sleep", "Sleep", "Hrs")}
               {renderColumnHeader("read", "Read", "Hrs")}
               {renderColumnHeader("intake", "Intake", "Kcal")}
-              {renderMultiSelectHeader("selfcare", "Self Care", settings.selfcare || [])}
+              {renderMultiSelectHeader("selfcare", "Self Care", getAllSelfCareActivities(habitData, settings.selfcare || []))}
               {renderMultiSelectHeader("mood", "Mood", settings.mood || [])}
               {renderMultiSelectHeader("progress", "Progress", ["Inconsistent", "Uncertain", "Moderate", "Consistent"])}
 
@@ -1855,76 +1848,82 @@ function HabitTableEntry() {
 
                     {/* Self Care */}
                     <td>
-                      <div className="dropdown dropdown-bottom dropdown-center">
-                        <div
-                          tabIndex={0}
-                          role="button"
-                          className="btn btn-sm m-1 w-[100px] text-center"
-                        >
-                          {editingItem.selfcare ||
-                            "_".repeat(settings.selfcare.length || 3)}
-                        </div>
+                      {(() => {
+                        const selectedActs = parseSelfCareValue(editingItem.selfcare, settings.selfcare || []);
+                        const availableOptions = getSelfCareOptionsForEntry(editingItem.selfcare, settings.selfcare || []);
+                        return (
+                          <div className="dropdown dropdown-bottom dropdown-center">
+                            <div
+                              tabIndex={0}
+                              role="button"
+                              className="btn btn-sm m-1 min-w-[140px] max-w-[200px] justify-between gap-1.5 text-xs font-semibold px-2.5"
+                              title={selectedActs.join(", ") || "Select Self Care"}
+                            >
+                              <span className="truncate">
+                                {selectedActs.length === 0
+                                  ? "Select Self Care"
+                                  : selectedActs.length === 1
+                                  ? `${getSelfCareEmoji(selectedActs[0])} ${selectedActs[0]}`
+                                  : `${selectedActs.length} Selected`}
+                              </span>
+                              <ChevronDown size={13} className="shrink-0 opacity-60" />
+                            </div>
 
-                        <ul
-                          tabIndex={0}
-                          className="dropdown-content menu bg-base-200 rounded-box z-[1] w-48 p-2 shadow"
-                        >
-                          {settings.selfcare && settings.selfcare.length > 0 ? (
-                            [...settings.selfcare].map((habit, index) => {
-                              const currentValue =
-                                editingItem.selfcare ||
-                                "_".repeat(settings.selfcare.length);
+                            <ul
+                              tabIndex={0}
+                              className="dropdown-content menu bg-base-200 border border-base-300 rounded-box z-[50] w-56 max-h-60 overflow-y-auto p-2 shadow-xl"
+                            >
+                              {availableOptions.length > 0 ? (
+                                availableOptions.map((habit) => {
+                                  const isChecked = selectedActs.includes(habit);
+                                  const isArchived = !(settings.selfcare || []).includes(habit);
 
-                              const isChecked =
-                                currentValue[index] === habit[0].toUpperCase();
+                                  return (
+                                    <li key={habit}>
+                                      <label className="label cursor-pointer justify-start gap-2 py-1.5">
+                                        <input
+                                          type="checkbox"
+                                          className="checkbox checkbox-xs checkbox-primary"
+                                          checked={isChecked}
+                                          onChange={(e) => {
+                                            const nextList = e.target.checked
+                                              ? [...selectedActs, habit]
+                                              : selectedActs.filter((h) => h !== habit);
 
-                              return (
-                                <li key={habit}>
-                                  <label className="label cursor-pointer justify-start gap-2">
-                                    <input
-                                      type="checkbox"
-                                      className="checkbox checkbox-sm"
-                                      checked={isChecked}
-                                      onChange={(e) => {
-                                        const updated = currentValue
-                                          .padEnd(settings.selfcare.length, "_")
-                                          .split("")
-                                          .map((char, i) =>
-                                            i === index
-                                              ? e.target.checked
-                                                ? habit[0].toUpperCase()
-                                                : "_"
-                                              : char
-                                          )
-                                          .join("");
-
-                                        handleChange({
-                                          target: {
-                                            name: "selfcare",
-                                            value: updated,
-                                          },
-                                        });
-                                      }}
-                                    />
-                                    <span className="label-text">{habit}</span>
-                                  </label>
+                                            handleChange({
+                                              target: {
+                                                name: "selfcare",
+                                                value: formatSelfCareValue(nextList),
+                                              },
+                                            });
+                                          }}
+                                        />
+                                        <span className="text-sm shrink-0">{getSelfCareEmoji(habit)}</span>
+                                        <span className="label-text text-xs font-semibold truncate flex-1">
+                                          {habit}
+                                        </span>
+                                        {isArchived && (
+                                          <span className="badge badge-ghost badge-xs text-[9px]">Past</span>
+                                        )}
+                                      </label>
+                                    </li>
+                                  );
+                                })
+                              ) : (
+                                <li className="text-xs text-center text-base-content/60 px-2 py-2 flex flex-col items-center gap-1">
+                                  <span>No Self Care options configured in Settings</span>
+                                  <a
+                                    href="/dashboard/habit/settings"
+                                    className="text-primary hover:text-primary-focus"
+                                  >
+                                    <Settings className="w-4 h-4" />
+                                  </a>
                                 </li>
-                              );
-                            })
-                          ) : (
-                            <li className="text-sm text-center text-gray-400 px-2 py-1 flex flex-col items-center gap-1">
-                              No Self Care Habits has been set, Please click the
-                              setting button to set the Self Care Habits
-                              <a
-                                href="/settings"
-                                className="text-primary hover:text-primary-focus"
-                              >
-                                <Settings className="w-5 h-5" />
-                              </a>
-                            </li>
-                          )}
-                        </ul>
-                      </div>
+                              )}
+                            </ul>
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     {/* Mood */}
@@ -2082,8 +2081,33 @@ function HabitTableEntry() {
                     </td>
 
                     {/* SelfCare */}
-                    <td className="text-sm border border-base-100 truncate">
-                      {item.selfcare || "_".repeat(settings.selfcare.length)}
+                    <td className="text-xs border border-base-100 max-w-[230px]" title={parseSelfCareValue(item.selfcare, settings.selfcare || []).join(", ")}>
+                      {(() => {
+                        const loggedActs = parseSelfCareValue(item.selfcare, settings.selfcare || []);
+                        if (loggedActs.length === 0) {
+                          return <span className="text-base-content/35 font-mono">—</span>;
+                        }
+                        const visible = loggedActs.slice(0, 2);
+                        const extra = loggedActs.length - visible.length;
+                        return (
+                          <div className="flex flex-wrap items-center justify-center gap-1 py-0.5">
+                            {visible.map((act) => (
+                              <span
+                                key={act}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 max-w-[110px]"
+                              >
+                                <span className="text-xs shrink-0">{getSelfCareEmoji(act)}</span>
+                                <span className="truncate">{act}</span>
+                              </span>
+                            ))}
+                            {extra > 0 && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-[10px] font-bold bg-base-200 text-base-content/70 border border-base-300">
+                                +{extra}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     {/* Mood */}
@@ -3802,15 +3826,18 @@ function HabitTableEntry() {
             })()}
 
             {/* 6. Self Care Habits (Structured 2-Column Grid + Expand Arrow if >10) */}
-            {settings?.selfcare && settings.selfcare.length > 0 && (() => {
-              const raw = String(mobileEntry.selfcare || "");
-              const total = settings.selfcare.length;
-              const doneCount = settings.selfcare.filter((h, idx) => raw[idx] === h[0].toUpperCase()).length;
+            {(() => {
+              const selectedActs = parseSelfCareValue(mobileEntry.selfcare, settings?.selfcare || []);
+              const entryOptions = getSelfCareOptionsForEntry(mobileEntry.selfcare, settings?.selfcare || []);
+              if (entryOptions.length === 0) return null;
+
+              const total = entryOptions.length;
+              const doneCount = selectedActs.length;
               const completionPct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
               const visibleHabits = isSelfCareExpanded
-                ? settings.selfcare
-                : settings.selfcare.slice(0, 10);
+                ? entryOptions
+                : entryOptions.slice(0, 10);
 
               return (
                 <div className="bg-base-200 border border-base-300 rounded-2xl p-4 shadow-sm space-y-3">
@@ -3847,9 +3874,7 @@ function HabitTableEntry() {
                   {/* Structured Habits Grid (2 equal columns) */}
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     {visibleHabits.map((habit) => {
-                      const index = settings.selfcare.indexOf(habit);
-                      const currentValue = mobileEntry.selfcare || "_".repeat(total);
-                      const isChecked = currentValue[index] === habit[0].toUpperCase();
+                      const isChecked = selectedActs.includes(habit);
                       const emoji = getSelfCareEmoji(habit);
 
                       return (
@@ -3862,18 +3887,10 @@ function HabitTableEntry() {
                               : "bg-base-100/90 border-base-300 text-base-content/80 hover:bg-base-100"
                           }`}
                           onClick={() => {
-                            const updated = currentValue
-                              .padEnd(total, "_")
-                              .split("")
-                              .map((char, i) =>
-                                i === index
-                                  ? !isChecked
-                                    ? habit[0].toUpperCase()
-                                    : "_"
-                                  : char
-                              )
-                              .join("");
-                            handleMobileFieldChange("selfcare", updated);
+                            const nextList = isChecked
+                              ? selectedActs.filter((h) => h !== habit)
+                              : [...selectedActs, habit];
+                            handleMobileFieldChange("selfcare", formatSelfCareValue(nextList));
                           }}
                         >
                           <div className="flex items-center gap-1.5 min-w-0 truncate">

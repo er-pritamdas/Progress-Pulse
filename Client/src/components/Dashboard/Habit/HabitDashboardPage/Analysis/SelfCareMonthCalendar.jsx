@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import dayjs from "dayjs";
 import { ChevronLeft, ChevronRight, Dumbbell, BookOpen, Flower2, Footprints, Droplets, Moon, PenLine, Sparkles, Zap } from "lucide-react";
+import { parseSelfCareValue } from "../../../../../utils/selfCareUtils";
 
 /**
  * SelfCareMonthCalendar
@@ -41,15 +42,12 @@ const getHabitIcon = (habitName, size = 14) => {
 
 // Check if an activity was logged in a given entry
 const isActivityInEntry = (entry, activity, selfCareList) => {
-  if (!entry?.selfcare) return false;
-  const index = selfCareList.indexOf(activity);
-  if (index !== -1 && index < entry.selfcare.length) {
-    return entry.selfcare[index] === activity[0].toUpperCase();
-  }
-  return false;
+  const logged = parseSelfCareValue(entry?.selfcare, selfCareList);
+  return logged.includes(activity);
 };
 
-const SelfCareMonthCalendar = ({ habitData = [], selfCareList = [] }) => {
+const SelfCareMonthCalendar = ({ habitData = [], selfCareList = [], settingsSelfCareList }) => {
+  const parserSettingsList = settingsSelfCareList || selfCareList;
   const activeList = selfCareList.filter(Boolean);
 
   // Selected activity tab (default: first activity)
@@ -107,7 +105,7 @@ const SelfCareMonthCalendar = ({ habitData = [], selfCareList = [] }) => {
     for (let day = 1; day <= daysInMonth; day++) {
       const dateStr = currentMonth.date(day).format("YYYY-MM-DD");
       const entry = entryMap.get(dateStr);
-      if (entry && isActivityInEntry(entry, selectedActivity, activeList)) {
+      if (entry && isActivityInEntry(entry, selectedActivity, parserSettingsList)) {
         performedDays++;
       }
     }
@@ -232,7 +230,7 @@ const SelfCareMonthCalendar = ({ habitData = [], selfCareList = [] }) => {
             const dateStr = dayObj.format("YYYY-MM-DD");
             const entry = entryMap.get(dateStr);
             const isPerformed = entry
-              ? isActivityInEntry(entry, selectedActivity, activeList)
+              ? isActivityInEntry(entry, selectedActivity, parserSettingsList)
               : false;
             const isToday = dateStr === dayjs().format("YYYY-MM-DD");
             const isFuture = dayObj.isAfter(dayjs(), "day");

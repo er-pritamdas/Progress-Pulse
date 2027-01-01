@@ -4,14 +4,20 @@ import { Heart, CheckCircle2, Calendar, Dumbbell, BookOpen, Flower2, Footprints,
 import dayjs from "dayjs";
 import SelfCareCalendar from "./SelfCareCalendar";
 import SelfCareMonthCalendar from "./SelfCareMonthCalendar";
-
+import { parseSelfCareValue, getAllSelfCareActivities } from "../../../../../utils/selfCareUtils";
 
 const SelfCareAnalysis = ({
     habitData,
     selfCareList = [],
+    settingsSelfCareList,
     fromDate,
     toDate
 }) => {
+    const parserSettingsList = settingsSelfCareList || selfCareList;
+    const allActivities = useMemo(
+        () => getAllSelfCareActivities(habitData, selfCareList),
+        [habitData, selfCareList]
+    );
 
     const totalDaysInRange = useMemo(() => {
         if (!fromDate || !toDate) return 0;
@@ -19,33 +25,24 @@ const SelfCareAnalysis = ({
     }, [fromDate, toDate]);
 
     const { activityCounts, totalActivities } = useMemo(() => {
-        if (!habitData || habitData.length === 0 || !selfCareList.length) {
+        if (!habitData || habitData.length === 0 || !allActivities.length) {
             return { activityCounts: {}, totalActivities: 0 };
         }
 
         const counts = {};
-        selfCareList.forEach(item => counts[item] = 0);
+        allActivities.forEach(item => counts[item] = 0);
         let total = 0;
 
         habitData.forEach(entry => {
-            const selfcareStr = entry.selfcare;
-            if (selfcareStr && typeof selfcareStr === 'string') {
-                for (let i = 0; i < selfCareList.length; i++) {
-                    const habitName = selfCareList[i];
-                    // Check if index exists in string and matches first char
-                    if (i < selfcareStr.length) {
-                        const char = selfcareStr[i];
-                        if (char === habitName[0].toUpperCase()) {
-                            counts[habitName] = (counts[habitName] || 0) + 1;
-                            total++;
-                        }
-                    }
-                }
-            }
+            const logged = parseSelfCareValue(entry.selfcare, parserSettingsList);
+            logged.forEach(habitName => {
+                counts[habitName] = (counts[habitName] || 0) + 1;
+                total++;
+            });
         });
 
         return { activityCounts: counts, totalActivities: total };
-    }, [habitData, selfCareList]);
+    }, [habitData, allActivities, parserSettingsList]);
 
 
     // Bar Chart Configuration
@@ -220,7 +217,8 @@ const SelfCareAnalysis = ({
                 <section className="mt-8">
                     <SelfCareCalendar
                         habitData={habitData}
-                        selfCareList={selfCareList}
+                        selfCareList={allActivities}
+                        settingsSelfCareList={parserSettingsList}
                         year={fromDate ? dayjs(fromDate).year() : dayjs().year()}
                         activityColors={activityColors}
                     />
@@ -232,7 +230,8 @@ const SelfCareAnalysis = ({
                 <div className="bg-base-100 rounded-2xl shadow-sm p-3">
                     <SelfCareMonthCalendar
                         habitData={habitData}
-                        selfCareList={selfCareList}
+                        selfCareList={allActivities}
+                        settingsSelfCareList={parserSettingsList}
                     />
                 </div>
             </div>

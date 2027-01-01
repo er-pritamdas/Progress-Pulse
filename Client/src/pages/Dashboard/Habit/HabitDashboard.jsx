@@ -20,6 +20,7 @@ import ReadAnalysis from "../../../components/Dashboard/Habit/HabitDashboardPage
 import { Flame, Droplet, Moon, BookOpen, Smile, Heart, Book, ChevronDown, ChevronUp, Trophy, Apple, Calendar, Filter, X } from "lucide-react";
 import MoodAnalysis from "../../../components/Dashboard/Habit/HabitDashboardPage/Analysis/MoodAnalysis.jsx";
 import SelfCareAnalysis from "../../../components/Dashboard/Habit/HabitDashboardPage/Analysis/SelfCareAnalysis.jsx";
+import { getAllSelfCareActivities } from "../../../utils/selfCareUtils";
 import ScoreAnalysis from "../../../components/Dashboard/Habit/HabitDashboardPage/Analysis/ScoreAnalysis.jsx";
 import NutrientAnalysis from "../../../components/Dashboard/Habit/HabitDashboardPage/Analysis/NutrientAnalysis.jsx";
 
@@ -843,7 +844,8 @@ function HabitDashboard() {
             {activeTab === 'selfcare' && (
                 <SelfCareAnalysis
                 habitData={habitData}
-                selfCareList={selfCareList}
+                selfCareList={getAllSelfCareActivities(habitData, selfCareList)}
+                settingsSelfCareList={selfCareList}
                 fromDate={fromDate}
                 toDate={toDate}
                 />

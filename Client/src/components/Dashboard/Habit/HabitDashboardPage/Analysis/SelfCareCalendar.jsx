@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import dayjs from 'dayjs';
 import { ChevronRight, Dumbbell, BookOpen, Flower2, Footprints, Droplets, Moon, PenLine, Sparkles, Zap } from 'lucide-react';
+import { parseSelfCareValue } from '../../../../../utils/selfCareUtils';
 
-const SelfCareCalendar = ({ habitData = [], selfCareList = [], year = dayjs().year(), activityColors = {} }) => {
+const SelfCareCalendar = ({ habitData = [], selfCareList = [], settingsSelfCareList, year = dayjs().year(), activityColors = {} }) => {
+    const parserSettingsList = settingsSelfCareList || selfCareList;
     const [selectedActivity, setSelectedActivity] = useState(selfCareList[0] || '');
 
     // Helper to get icon for habit
@@ -36,15 +38,8 @@ const SelfCareCalendar = ({ habitData = [], selfCareList = [], year = dayjs().ye
 
         // Helper to check if activity is present in entry
         const isActivityInEntry = (entry, activity) => {
-             if (!entry.selfcare) return false;
-             
-             // Check by index method (matching SelfCareAnalysis logic)
-             const index = selfCareList.indexOf(activity);
-             if (index !== -1 && index < entry.selfcare.length) {
-                 const activityChar = activity[0].toUpperCase();
-                 return entry.selfcare[index] === activityChar;
-             }
-             return false;
+             const logged = parseSelfCareValue(entry?.selfcare, parserSettingsList);
+             return logged.includes(activity);
         };
 
         habitData.forEach(entry => {
