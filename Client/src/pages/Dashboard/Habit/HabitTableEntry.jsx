@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useSearchParams } from "react-router-dom";
 import Heading from "../../../components/Dashboard/Habit/HabitTableEntryPage/Heading.jsx";
 import Pagination from "../../../components/Dashboard/Habit/HabitTableEntryPage/Pagination.jsx";
@@ -43,6 +44,7 @@ import {
   RotateCcw,
   Check,
   X,
+  Info,
 } from "lucide-react";
 
 import FoodLoggingTab from "../../../components/Dashboard/Habit/FoodLogging/FoodLoggingTab.jsx";
@@ -171,6 +173,7 @@ function HabitTableEntry() {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarViewDate, setCalendarViewDate] = useState(() => new Date());
   const [isSelfCareExpanded, setIsSelfCareExpanded] = useState(false);
+  const [selfCareDetailItem, setSelfCareDetailItem] = useState(null);
 
   // variables
   const [itemToDelete, setItemToDelete] = useState(null);
@@ -2081,30 +2084,39 @@ function HabitTableEntry() {
                     </td>
 
                     {/* SelfCare */}
-                    <td className="text-xs border border-base-100 max-w-[230px]" title={parseSelfCareValue(item.selfcare, settings.selfcare || []).join(", ")}>
+                    <td className="text-xs border border-base-100">
                       {(() => {
                         const loggedActs = parseSelfCareValue(item.selfcare, settings.selfcare || []);
-                        if (loggedActs.length === 0) {
+                        const entryOptions = getSelfCareOptionsForEntry(item.selfcare, settings.selfcare || []);
+                        const doneCount = loggedActs.length;
+                        const totalCount = entryOptions.length;
+
+                        if (totalCount === 0 && doneCount === 0) {
                           return <span className="text-base-content/35 font-mono">—</span>;
                         }
-                        const visible = loggedActs.slice(0, 2);
-                        const extra = loggedActs.length - visible.length;
+
+                        const isAllDone = totalCount > 0 && doneCount >= totalCount;
+                        const isPartial = doneCount > 0 && !isAllDone;
+
                         return (
-                          <div className="flex flex-wrap items-center justify-center gap-1 py-0.5">
-                            {visible.map((act) => (
-                              <span
-                                key={act}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 max-w-[110px]"
-                              >
-                                <span className="text-xs shrink-0">{getSelfCareEmoji(act)}</span>
-                                <span className="truncate">{act}</span>
+                          <div className="flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={() => setSelfCareDetailItem(item)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono font-bold border transition-all cursor-pointer hover:scale-[1.03] active:scale-95 ${
+                                isAllDone
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                                  : isPartial
+                                  ? "bg-primary/10 text-primary border-primary/25"
+                                  : "bg-base-200/80 text-base-content/60 border-base-300 hover:border-primary/30"
+                              }`}
+                              title="Click to view Self Care done & not done details"
+                            >
+                              <span>
+                                {doneCount}/{totalCount}
                               </span>
-                            ))}
-                            {extra > 0 && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-[10px] font-bold bg-base-200 text-base-content/70 border border-base-300">
-                                +{extra}
-                              </span>
-                            )}
+                              <Info size={13} className="opacity-75 shrink-0" />
+                            </button>
                           </div>
                         );
                       })()}
@@ -4302,6 +4314,152 @@ function HabitTableEntry() {
       )}
         </>
       )}
+      {/* Self Care Done / Not Done Breakdown Modal */}
+      {selfCareDetailItem &&
+        createPortal(
+          (() => {
+            const loggedActs = parseSelfCareValue(
+              selfCareDetailItem.selfcare,
+              settings.selfcare || []
+            );
+            const allOptions = getSelfCareOptionsForEntry(
+              selfCareDetailItem.selfcare,
+              settings.selfcare || []
+            );
+            const doneList = allOptions.filter((act) => loggedActs.includes(act));
+            const notDoneList = allOptions.filter((act) => !loggedActs.includes(act));
+            const total = allOptions.length;
+            const pct = total > 0 ? Math.round((doneList.length / total) * 100) : 0;
+
+            return (
+              <div
+                className="fixed inset-0 z-[100000] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+                onClick={() => setSelfCareDetailItem(null)}
+              >
+                <div
+                  className="bg-base-100 rounded-3xl shadow-2xl w-full max-w-md border border-base-content/10 overflow-hidden animate-in zoom-in-95 duration-150"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Header */}
+                  <div className="p-4 sm:p-5 border-b border-base-content/10 bg-base-200/60 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center text-lg">
+                        🧘
+                      </div>
+                      <div>
+                        <h3 className="font-extrabold text-base text-base-content">
+                          Self Care Breakdown
+                        </h3>
+                        <p className="text-[11px] text-base-content/60 font-mono">
+                          {selfCareDetailItem.date
+                            ? new Date(selfCareDetailItem.date).toLocaleDateString("en-IN", {
+                                weekday: "short",
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelfCareDetailItem(null)}
+                      className="btn btn-xs btn-ghost btn-circle"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  {/* Body */}
+                  <div className="p-4 sm:p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                    {/* Summary Progress Bar */}
+                    <div className="p-3 rounded-2xl bg-base-200/60 border border-base-content/10 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="text-base-content/70">Completion</span>
+                        <span className="font-mono text-primary">
+                          {doneList.length} / {total} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-base-300 overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Done Section */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                          <CheckCircle size={13} />
+                          <span>Done ({doneList.length})</span>
+                        </span>
+                      </div>
+                      {doneList.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {doneList.map((act) => (
+                            <span
+                              key={act}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                            >
+                              <span>{getSelfCareEmoji(act)}</span>
+                              <span>{act}</span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs italic text-base-content/50">
+                          No self care activities completed on this day.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Not Done Section */}
+                    <div className="space-y-2 pt-2 border-t border-base-content/10">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-base-content/55 flex items-center gap-1.5">
+                          <XCircle size={13} />
+                          <span>Not Done ({notDoneList.length})</span>
+                        </span>
+                      </div>
+                      {notDoneList.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {notDoneList.map((act) => (
+                            <span
+                              key={act}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-base-200/70 text-base-content/60 border border-base-content/10"
+                            >
+                              <span className="opacity-70">{getSelfCareEmoji(act)}</span>
+                              <span>{act}</span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                          All self care activities completed!
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Footer */}
+                  <div className="p-3.5 border-t border-base-content/10 bg-base-200/40 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setSelfCareDetailItem(null)}
+                      className="btn btn-sm btn-primary rounded-xl font-bold px-5"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })(),
+          document.body
+        )}
     </div>
   );
 }
