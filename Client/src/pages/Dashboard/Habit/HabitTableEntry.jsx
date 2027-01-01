@@ -1049,7 +1049,7 @@ function HabitTableEntry() {
     }
   };
 
-  const handleSaveMobileEntry = async (entryToSave = mobileEntry) => {
+  const handleSaveMobileEntry = async (entryToSave = mobileEntry, silent = false) => {
     if (!entryToSave?.date) return;
     try {
       setMobileSaving(true);
@@ -1072,15 +1072,23 @@ function HabitTableEntry() {
 
       if (entryToSave._isExisting) {
         await axiosInstance.put("/v1/dashboard/habit/table-entry", payload);
-        setAlertSuccessMessage(`Habit entry for ${entryToSave.date} updated!`);
+        if (!silent) {
+          setAlertSuccessMessage(`Habit entry for ${entryToSave.date} updated!`);
+        }
       } else {
         await axiosInstance.post("/v1/dashboard/habit/table-entry", payload);
-        setAlertSuccessMessage(`Habit entry for ${entryToSave.date} saved!`);
-        setMobileEntry((prev) => ({ ...prev, _isExisting: true }));
+        if (!silent) {
+          setAlertSuccessMessage(`Habit entry for ${entryToSave.date} saved!`);
+        }
+        setMobileEntry((prev) =>
+          prev.date === entryToSave.date ? { ...prev, _isExisting: true } : prev
+        );
       }
 
-      setShowSuccessAlert(true);
-      setTimeout(() => setShowSuccessAlert(false), 3000);
+      if (!silent) {
+        setShowSuccessAlert(true);
+        setTimeout(() => setShowSuccessAlert(false), 3000);
+      }
       setMobileHasChanges(false);
       setMobileDaysCache((prev) => ({
         ...prev,
@@ -1101,10 +1109,14 @@ function HabitTableEntry() {
             progress: calculateProgress(entryToSave),
             score: calculateScore(entryToSave),
           });
-          setMobileEntry((prev) => ({ ...prev, _isExisting: true }));
-          setAlertSuccessMessage(`Habit entry for ${entryToSave.date} updated!`);
-          setShowSuccessAlert(true);
-          setTimeout(() => setShowSuccessAlert(false), 3000);
+          setMobileEntry((prev) =>
+            prev.date === entryToSave.date ? { ...prev, _isExisting: true } : prev
+          );
+          if (!silent) {
+            setAlertSuccessMessage(`Habit entry for ${entryToSave.date} updated!`);
+            setShowSuccessAlert(true);
+            setTimeout(() => setShowSuccessAlert(false), 3000);
+          }
           setMobileHasChanges(false);
           setMobileDaysCache((prev) => ({
             ...prev,
@@ -1122,6 +1134,15 @@ function HabitTableEntry() {
       setMobileSaving(false);
     }
   };
+
+  // Auto-save mobile entry whenever user makes changes (debounced 650ms)
+  useEffect(() => {
+    if (!mobileHasChanges || !mobileEntry?.date || mobileEntry.date !== selectedMobileDate) return;
+    const timer = setTimeout(() => {
+      handleSaveMobileEntry(mobileEntry, true);
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [mobileEntry, mobileHasChanges, selectedMobileDate]);
 
   const mobileHasChangesRef = useRef(mobileHasChanges);
   const mobileEntryRef = useRef(mobileEntry);
@@ -4036,19 +4057,17 @@ function HabitTableEntry() {
               );
             })()}
 
-            {/* Mobile Bottom Save & Actions Bar */}
+            {/* Mobile Bottom Auto-Save Status & Delete Action */}
             <div className="space-y-2 pt-2">
-              <button
-                type="button"
-                className={`btn btn-primary w-full shadow-lg font-bold flex items-center justify-center gap-2 ${
-                  mobileSaving ? "loading" : ""
-                }`}
-                onClick={() => handleSaveMobileEntry(mobileEntry)}
-                disabled={mobileSaving}
-              >
-                <Save size={16} />
-                <span>{mobileSaving ? "Saving..." : mobileHasChanges ? "Save Changes" : "Save Day Entry"}</span>
-              </button>
+              {(mobileSaving || mobileHasChanges || mobileEntry._isExisting) && (
+                <div className="text-center text-[11px] font-semibold text-base-content/55">
+                  {mobileSaving
+                    ? "Auto-saving changes..."
+                    : mobileHasChanges
+                    ? "Syncing changes..."
+                    : "All changes auto-saved"}
+                </div>
+              )}
 
               {mobileEntry._isExisting && (
                 <button
