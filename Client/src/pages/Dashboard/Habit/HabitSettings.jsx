@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useBlocker } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { TitleChanger } from "../../../utils/TitleChanger";
 import ErrorAlert from "../../../utils/Alerts/ErrorAlert";
 import SuccessAlert from "../../../utils/Alerts/SuccessAlert";
 import { setFieldRange, setSelfcareHabits, setMoodList, toggleSubscribeToNewsletter, toggleEmailNotification, toggleDarkMode, toggleStreakReminders } from "../../../services/redux/slice/habitSlice";
-import { Flame, Droplet, Moon, BookOpen, Utensils, Smile, UserCheck, X, Info, Download, SaveAll, ListRestart, Play, Calculator, Target, Mail, FileSpreadsheet, Plus, Trash2 } from "lucide-react";
+import { Flame, Droplet, Moon, BookOpen, Utensils, Smile, UserCheck, X, Info, Download, SaveAll, ListRestart, Play, Calculator, Target, Mail, FileSpreadsheet, Plus, Trash2, Sparkles, Check } from "lucide-react";
 import { fetchHabitSettings, updateHabitSettings, resetHabitSettings } from "../../../services/redux/slice/habitSlice";
 import store from "../../../services/redux/store/store";
 import axiosInstance from "../../../Context/AxiosInstance";
@@ -78,6 +79,75 @@ function HabitSettings() {
   const [ranges, setRanges] = useState({ ...settings });
   const [selfcareInput, setSelfcareInput] = useState("");
   const [moodInput, setMoodInput] = useState("");
+
+  const SELFCARE_EMOJIS = ["🧘", "🛁", "🚿", "🏋️", "🏃", "📖", "💧", "😴", "🥗", "🧴", "🧹", "✍️", "🎨", "🎵", "🌿", "☀️", "🧠", "💊", "☕", "🚶", "✨", "❤️"];
+  const MOOD_EMOJIS = ["😊", "😁", "😌", "🥳", "🤩", "😎", "🥰", "😇", "🤔", "😐", "😔", "😢", "😤", "😰", "😴", "🤒", "🤯", "🙏", "💪", "✨"];
+
+  const [tagModal, setTagModal] = useState({
+    isOpen: false,
+    field: "selfcare", // "selfcare" | "mood"
+    editIndex: null,
+    name: "",
+    emoji: "🧘",
+  });
+
+  const splitTagEmoji = (raw = "", fallbackEmoji = "✨") => {
+    const str = String(raw || "").trim();
+    const match = str.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s+(.*)$/u);
+    if (match) {
+      return { emoji: match[1], name: match[2].trim() };
+    }
+    return { emoji: fallbackEmoji, name: str };
+  };
+
+  const openAddTagModal = (field) => {
+    setTagModal({
+      isOpen: true,
+      field,
+      editIndex: null,
+      name: "",
+      emoji: field === "mood" ? "😊" : "🧘",
+    });
+  };
+
+  const openEditTagModal = (field, index, rawValue) => {
+    const fallback = field === "mood" ? "😊" : "🧘";
+    const parsed = splitTagEmoji(rawValue, fallback);
+    setTagModal({
+      isOpen: true,
+      field,
+      editIndex: index,
+      name: parsed.name,
+      emoji: parsed.emoji,
+    });
+  };
+
+  const handleSaveTagModal = (e) => {
+    e.preventDefault();
+    const trimmedName = tagModal.name.trim();
+    if (!trimmedName) return;
+
+    const formatted = tagModal.emoji ? `${tagModal.emoji} ${trimmedName}` : trimmedName;
+    const currentList = [...(ranges[tagModal.field] || [])];
+
+    if (tagModal.editIndex !== null) {
+      currentList[tagModal.editIndex] = formatted;
+    } else {
+      if (currentList.some((item) => item.toLowerCase() === formatted.toLowerCase())) {
+        setalertErrorMessage("This option already exists!");
+        setShowErrorAlert(true);
+        setTimeout(() => setShowErrorAlert(false), 3000);
+        return;
+      }
+      currentList.push(formatted);
+    }
+
+    setRanges((prev) => ({
+      ...prev,
+      [tagModal.field]: currentList,
+    }));
+    setTagModal((prev) => ({ ...prev, isOpen: false }));
+  };
   const [isSubscribed, setIsSubscribed] = useState(subscribeToNewsletter);
   const [isEmailNotifOn, setIsEmailNotifOn] = useState(emailNotification);
   const [isDarkMode, setIsDarkMode] = useState(darkMode);
@@ -564,80 +634,85 @@ function HabitSettings() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Selfcare Section */}
           <div className="bg-base-200 rounded-xl p-6 shadow-md">
-            <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <UserCheck size={22} className="text-success" /> Selfcare Habits
-            </h2>
-            <div className="flex gap-2 mb-4">
-              <input
-                type="text"
-                placeholder="Add a selfcare habit"
-                className="input input-bordered w-full"
-                value={selfcareInput}
-                onChange={(e) => setSelfcareInput(e.target.value)}
-              />
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <UserCheck size={22} className="text-success" /> Selfcare Habits
+              </h2>
               <button
-                className="btn btn-success"
-                onClick={() =>
-                  addToArray("selfcare", selfcareInput, setSelfcareInput)
-                }
+                type="button"
+                className="btn btn-success btn-sm rounded-xl gap-1.5 font-bold"
+                onClick={() => openAddTagModal("selfcare")}
               >
-                Add
+                <Plus size={15} /> Add Selfcare Habit
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
               {ranges.selfcare?.map((habit, idx) => (
                 <div
                   key={idx}
-                  className="badge badge-soft badge-success gap-1 text-sm px-3 py-2 flex items-center">
-                  <UserCheck size={14} />
-                  {habit}
+                  onClick={() => openEditTagModal("selfcare", idx, habit)}
+                  className="badge badge-soft badge-success gap-1.5 text-sm px-3 py-3 flex items-center cursor-pointer hover:brightness-95 transition-all"
+                  title="Click to change emoji or name"
+                >
+                  <span>{habit}</span>
                   <button
-                    className="ml-2 cursor-pointer"
-                    onClick={() => removeFromArray("selfcare", idx)}
+                    type="button"
+                    className="ml-1 cursor-pointer opacity-70 hover:opacity-100"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFromArray("selfcare", idx);
+                    }}
+                    title="Remove"
                   >
-                    <X size={15} />
+                    <X size={14} />
                   </button>
                 </div>
               ))}
+              {(!ranges.selfcare || ranges.selfcare.length === 0) && (
+                <p className="text-xs text-base-content/50 italic">No selfcare habits added yet. Click &ldquo;Add Selfcare Habit&rdquo; to create one.</p>
+              )}
             </div>
           </div>
 
           {/* Mood Section */}
           <div className="bg-base-200 rounded-xl p-6 shadow-md">
-            <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <Smile size={22} className="text-success" /> Mood Tracking
-            </h2>
-            <div className="flex gap-2 mb-4">
-              <input
-                type="text"
-                placeholder="Add a mood"
-                className="input input-bordered w-full"
-                value={moodInput}
-                onChange={(e) => setMoodInput(e.target.value)}
-              />
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <Smile size={22} className="text-success" /> Mood Tracking
+              </h2>
               <button
-                className="btn btn-success"
-                onClick={() => addToArray("mood", moodInput, setMoodInput)}
+                type="button"
+                className="btn btn-success btn-sm rounded-xl gap-1.5 font-bold"
+                onClick={() => openAddTagModal("mood")}
               >
-                Add
+                <Plus size={15} /> Add Mood
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
               {ranges.mood?.map((m, idx) => (
                 <div
                   key={idx}
-                  className="badge badge-soft badge-success gap-1 text-sm px-3 py-2 flex items-center"
+                  onClick={() => openEditTagModal("mood", idx, m)}
+                  className="badge badge-soft badge-success gap-1.5 text-sm px-3 py-3 flex items-center cursor-pointer hover:brightness-95 transition-all"
+                  title="Click to change emoji or name"
                 >
-                  <Smile size={14} />
-                  {m}
+                  <span>{m}</span>
                   <button
-                    className="ml-2 cursor-pointer"
-                    onClick={() => removeFromArray("mood", idx)}
+                    type="button"
+                    className="ml-1 cursor-pointer opacity-70 hover:opacity-100"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFromArray("mood", idx);
+                    }}
+                    title="Remove"
                   >
-                    <X size={15} />
+                    <X size={14} />
                   </button>
                 </div>
               ))}
+              {(!ranges.mood || ranges.mood.length === 0) && (
+                <p className="text-xs text-base-content/50 italic">No mood options added yet. Click &ldquo;Add Mood&rdquo; to create one.</p>
+              )}
             </div>
           </div>
         </div>
@@ -936,36 +1011,21 @@ function HabitSettings() {
                     </div>
                     <div>
                       <h3 className="text-xs font-bold text-base-content leading-tight">Selfcare Habits</h3>
-                      <span className="text-[10px] text-base-content/60 font-medium">Daily wellness activities</span>
+                      <span className="text-[10px] text-base-content/60 font-medium">Tap chip to edit emoji</span>
                     </div>
                   </div>
-                  <span className="badge badge-soft badge-success badge-xs font-mono font-bold">
-                    {ranges.selfcare?.length || 0}
-                  </span>
-                </div>
-
-                {/* Add Input */}
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="e.g. 10m Meditation"
-                    className="input input-sm w-full bg-base-200/50 border border-base-content/10 rounded-xl text-xs font-medium"
-                    value={selfcareInput}
-                    onChange={(e) => setSelfcareInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addToArray("selfcare", selfcareInput, setSelfcareInput);
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-success rounded-xl font-bold text-xs px-3 shadow-2xs shrink-0 cursor-pointer"
-                    onClick={() => addToArray("selfcare", selfcareInput, setSelfcareInput)}
-                  >
-                    <Plus size={14} /> Add
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <span className="badge badge-soft badge-success badge-xs font-mono font-bold">
+                      {ranges.selfcare?.length || 0}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-success rounded-lg font-bold gap-1"
+                      onClick={() => openAddTagModal("selfcare")}
+                    >
+                      <Plus size={12} /> Add
+                    </button>
+                  </div>
                 </div>
 
                 {/* Chips */}
@@ -973,14 +1033,17 @@ function HabitSettings() {
                   {ranges.selfcare?.map((habit, idx) => (
                     <div
                       key={idx}
-                      className="badge badge-soft badge-success gap-1.5 text-xs py-2 px-2.5 rounded-xl flex items-center"
+                      onClick={() => openEditTagModal("selfcare", idx, habit)}
+                      className="badge badge-soft badge-success gap-1.5 text-xs py-2.5 px-2.5 rounded-xl flex items-center cursor-pointer active:scale-95 transition-transform"
                     >
-                      <UserCheck size={12} />
                       <span className="font-medium">{habit}</span>
                       <button
                         type="button"
                         className="ml-1 cursor-pointer opacity-70 hover:opacity-100"
-                        onClick={() => removeFromArray("selfcare", idx)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeFromArray("selfcare", idx);
+                        }}
                       >
                         <X size={13} />
                       </button>
@@ -1001,36 +1064,21 @@ function HabitSettings() {
                     </div>
                     <div>
                       <h3 className="text-xs font-bold text-base-content leading-tight">Mood Tracking</h3>
-                      <span className="text-[10px] text-base-content/60 font-medium">Daily emotion tags</span>
+                      <span className="text-[10px] text-base-content/60 font-medium">Tap chip to edit emoji</span>
                     </div>
                   </div>
-                  <span className="badge badge-soft badge-warning badge-xs font-mono font-bold">
-                    {ranges.mood?.length || 0}
-                  </span>
-                </div>
-
-                {/* Add Input */}
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="e.g. Grateful, Energized"
-                    className="input input-sm w-full bg-base-200/50 border border-base-content/10 rounded-xl text-xs font-medium"
-                    value={moodInput}
-                    onChange={(e) => setMoodInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addToArray("mood", moodInput, setMoodInput);
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-warning rounded-xl font-bold text-xs px-3 shadow-2xs shrink-0 cursor-pointer"
-                    onClick={() => addToArray("mood", moodInput, setMoodInput)}
-                  >
-                    <Plus size={14} /> Add
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <span className="badge badge-soft badge-warning badge-xs font-mono font-bold">
+                      {ranges.mood?.length || 0}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-warning rounded-lg font-bold gap-1"
+                      onClick={() => openAddTagModal("mood")}
+                    >
+                      <Plus size={12} /> Add
+                    </button>
+                  </div>
                 </div>
 
                 {/* Chips */}
@@ -1038,14 +1086,17 @@ function HabitSettings() {
                   {ranges.mood?.map((m, idx) => (
                     <div
                       key={idx}
-                      className="badge badge-soft badge-warning gap-1.5 text-xs py-2 px-2.5 rounded-xl flex items-center"
+                      onClick={() => openEditTagModal("mood", idx, m)}
+                      className="badge badge-soft badge-warning gap-1.5 text-xs py-2.5 px-2.5 rounded-xl flex items-center cursor-pointer active:scale-95 transition-transform"
                     >
-                      <Smile size={12} />
                       <span className="font-medium">{m}</span>
                       <button
                         type="button"
                         className="ml-1 cursor-pointer opacity-70 hover:opacity-100"
-                        onClick={() => removeFromArray("mood", idx)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeFromArray("mood", idx);
+                        }}
                       >
                         <X size={13} />
                       </button>
@@ -1226,6 +1277,126 @@ function HabitSettings() {
           setTimeout(() => setShowSuccessAlert(false), 3000);
         }}
       />
+
+      {/* Selfcare / Mood Emoji Picker Modal */}
+      {tagModal.isOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => setTagModal((prev) => ({ ...prev, isOpen: false }))}
+        >
+          <div
+            className="w-full max-w-md bg-base-100 border border-base-content/15 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-base-content/10 bg-base-200/40">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
+                  <Sparkles size={16} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-base-content">
+                    {tagModal.editIndex !== null ? "Edit" : "Add"} {tagModal.field === "mood" ? "Mood Option" : "Selfcare Habit"}
+                  </h3>
+                  <p className="text-[11px] text-base-content/55">
+                    Pick an emoji and enter a label
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTagModal((prev) => ({ ...prev, isOpen: false }))}
+                className="btn btn-ghost btn-xs btn-circle text-base-content/60 hover:text-base-content cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTagModal} className="p-5 space-y-4">
+              {/* Live Preview */}
+              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-base-200/60 border border-base-content/10">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Preview</span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-primary/15 text-primary border border-primary/25">
+                  {tagModal.emoji && <span>{tagModal.emoji}</span>}
+                  <span>{tagModal.name.trim() || (tagModal.field === "mood" ? "Mood label" : "Habit label")}</span>
+                </span>
+              </div>
+
+              {/* Label Input */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-base-content/75">
+                  {tagModal.field === "mood" ? "Mood Name" : "Selfcare Habit Name"}
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={tagModal.name}
+                  onChange={(e) => setTagModal((prev) => ({ ...prev, name: e.target.value }))}
+                  placeholder={tagModal.field === "mood" ? "e.g. Grateful, Focused, Calm" : "e.g. Meditation, Skincare, Journaling"}
+                  className="input input-sm w-full bg-base-200/50 border-base-content/15 focus:border-primary rounded-xl text-xs"
+                />
+              </div>
+
+              {/* Emoji Picker Grid */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-base-content/75">Select Emoji</label>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-base-content/50">Custom:</span>
+                    <input
+                      type="text"
+                      value={tagModal.emoji}
+                      onChange={(e) => setTagModal((prev) => ({ ...prev, emoji: e.target.value }))}
+                      placeholder="😀"
+                      className="input input-xs w-12 text-center bg-base-200/50 border-base-content/15 rounded-lg"
+                      maxLength={8}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-7 sm:grid-cols-8 gap-1.5 p-2.5 rounded-xl bg-base-200/40 border border-base-content/10 max-h-44 overflow-y-auto">
+                  {(tagModal.field === "mood" ? MOOD_EMOJIS : SELFCARE_EMOJIS).map((emoji) => {
+                    const isSelected = tagModal.emoji === emoji;
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => setTagModal((prev) => ({ ...prev, emoji }))}
+                        className={`h-9 rounded-lg flex items-center justify-center text-lg transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-primary/20 ring-2 ring-primary scale-105"
+                            : "hover:bg-base-content/10"
+                        }`}
+                      >
+                        {emoji}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-base-content/10">
+                <button
+                  type="button"
+                  onClick={() => setTagModal((prev) => ({ ...prev, isOpen: false }))}
+                  className="btn btn-sm btn-ghost rounded-xl text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!tagModal.name.trim()}
+                  className="btn btn-sm btn-primary rounded-xl text-xs font-bold gap-1.5 px-4 cursor-pointer disabled:opacity-50"
+                >
+                  <Check size={14} />
+                  {tagModal.editIndex !== null ? "Update" : "Add"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

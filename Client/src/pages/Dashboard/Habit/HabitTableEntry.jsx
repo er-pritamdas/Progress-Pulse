@@ -50,6 +50,7 @@ import {
 import FoodLoggingTab from "../../../components/Dashboard/Habit/FoodLogging/FoodLoggingTab.jsx";
 
 const getSelfCareEmoji = (name = "") => {
+  if (/^\p{Extended_Pictographic}/u.test(name.trim())) return "";
   const lower = name.toLowerCase();
   if (lower.includes("work") || lower.includes("gym") || lower.includes("exercise") || lower.includes("fitness")) return "🏃";
   if (lower.includes("meditat") || lower.includes("mindful") || lower.includes("breath") || lower.includes("yoga")) return "🧘";
