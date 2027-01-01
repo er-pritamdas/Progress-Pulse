@@ -1714,7 +1714,7 @@ function HabitTableEntry() {
               {renderColumnHeader("sleep", "Sleep", "Hrs")}
               {renderColumnHeader("read", "Read", "Hrs")}
               {renderColumnHeader("intake", "Intake", "Kcal")}
-              {renderMultiSelectHeader("selfcare", "Self Care", getAllSelfCareActivities(habitData, settings.selfcare || []))}
+              {renderMultiSelectHeader("selfcare", "Self Care", getAllSelfCareActivities(data, settings.selfcare || []))}
               {renderMultiSelectHeader("mood", "Mood", settings.mood || [])}
               {renderMultiSelectHeader("progress", "Progress", ["Inconsistent", "Uncertain", "Moderate", "Consistent"])}
 
